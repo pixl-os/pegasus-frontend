@@ -920,8 +920,8 @@ QStringList GetParametersList(QString Parameter)
     else if (Parameter.endsWith(".winearch", Qt::CaseInsensitive) == true)
     {
         // add auto in list to let default value from configgen if needed
-        ListOfValue << QObject::tr("auto");
-        QString empty = "";
+        ListOfValue << QObject::tr("auto (32/64 bits)");
+        QString empty = ""; // if empty, we let configgen decide to set to "wow64" or not, or other values.
         ListOfInternalValue << empty;
         ListOfValue << "32 bits" << "64 bits";
         ListOfInternalValue << "win32" << "win64";
