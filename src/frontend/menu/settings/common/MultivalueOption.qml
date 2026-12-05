@@ -84,15 +84,25 @@ FocusScope {
         }
     }
 
-    Rectangle {
-        id: underline
+    //******************************** section to manage design in menu selection*******************************************
+    readonly property bool isHighlighted: root.activeFocus || mouseArea.containsMouse // [CHANGED - keyboard focus]
+    FocusStyleLoader {
+        id: focusBackground
+        anchors.fill: parent
+        styleType: focusThemeStyle
+        active: root.isHighlighted
+        baseColor: themeColor.underline
+    }
+    //*********************************************************************************************************************
 
-        width: parent.width
-        height: vpx(3)
-        anchors.bottom: parent.bottom
 
-        color: themeColor.underline
-        visible: parent.focus || mouseArea.containsMouse
+    //added to force update of pointer
+    onCurrentIndexChanged: {
+        //console.log("MultivalueOption Object Label", label, "currentIndex : ", currentIndex)
+        leftPointer.visible =  (currentIndex === 0) ? false : true ;
+        //console.log("MultivalueOption Object leftPointer.visible : ", leftPointer.visible)
+        rightPointer.visible = (currentIndex === (count - 1)) ? false : true ;
+        //console.log("MultivalueOption Object rightPointer.visible : ", rightPointer.visible)
     }
 
     Column {

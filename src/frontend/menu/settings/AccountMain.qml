@@ -115,44 +115,36 @@ FocusScope {
                     onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optRetroachievementUsername
                 }
-                SimpleButton {
+                TextFieldOption {
                     id: optRetroachievementUsername
 
                     label: qsTr("Username") + api.tr
                     note: qsTr("If you don't have an account go to the site :\n https://retroachievements.org/") + api.tr
 
-                    TextFieldOption {
-                        id: retroachievementUsername
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        horizontalAlignment: TextInput.AlignRight
-                        placeholderText: qsTr("Pseudo") + api.tr
-                        text: api.internal.recalbox.getStringParameter("global.retroachievements.username")
-                        echoMode: TextInput.Normal
-                        inputMethodHints: Qt.ImhNoPredictiveText
-                        onEditingFinished: api.internal.recalbox.setStringParameter("global.retroachievements.username", retroachievementUsername.text)
-                    }
+                    textfield.horizontalAlignment: TextInput.AlignRight
+                    textfield.placeholderText: qsTr("Pseudo") + api.tr
+                    textfield.text: api.internal.recalbox.getStringParameter("global.retroachievements.username")
+                    textfield.echoMode: TextInput.Normal
+                    textfield.inputMethodHints: Qt.ImhNoPredictiveText
+                    textfield.onEditingFinished: api.internal.recalbox.setStringParameter("global.retroachievements.username", textfield.text)
+
                     onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optRetroachievementPassword
                     visible: optRetroachievementActivate.checked
                 }
-                SimpleButton {
+                TextFieldOption {
                     id: optRetroachievementPassword
 
                     label: qsTr("Password") + api.tr
                     note: qsTr("then login with your username and password") + api.tr
 
-                    TextFieldOption {
-                        id: retroachievementPassword
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        placeholderText: qsTr("Password") + api.tr
-                        text: api.internal.recalbox.getStringParameter("global.retroachievements.password")
-                        horizontalAlignment: TextInput.AlignRight
-                        echoMode: TextInput.PasswordEchoOnEdit
-                        inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhPreferLowercase | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
-                        onEditingFinished: api.internal.recalbox.setStringParameter("global.retroachievements.password", retroachievementPassword.text)
-                    }
+                    textfield.horizontalAlignment: TextInput.AlignRight
+                    textfield.placeholderText: qsTr("Password") + api.tr
+                    textfield.text: api.internal.recalbox.getStringParameter("global.retroachievements.password")
+                    textfield.echoMode: TextInput.PasswordEchoOnEdit
+                    textfield.inputMethodHints: Qt.ImhNoAutoUppercase | Qt.ImhPreferLowercase | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                    textfield.onEditingFinished: api.internal.recalbox.setStringParameter("global.retroachievements.password", textfield.text)
+
                     onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optHardcoreRetroachievementActivate
                     visible: optRetroachievementActivate.checked
@@ -161,7 +153,7 @@ FocusScope {
                     id: optHardcoreRetroachievementActivate
 
                     label: qsTr("Hardcore retroachievement") + api.tr
-                    note: qsTr("Unlock trophies without cheats and rewind. \nOnly work with Retroarch cores.") + api.tr
+                    note: qsTr("Unlock trophies without cheats and rewind. \nWork with Retroarch and some standalone emulators.") + api.tr
 
                     checked: api.internal.recalbox.getBoolParameter("global.retroachievements.hardcore")
                     onCheckedChanged: api.internal.recalbox.setBoolParameter("global.retroachievements.hardcore",checked);
@@ -172,7 +164,7 @@ FocusScope {
                 ToggleOption {
                     id: optScreenshootsAchievementActivate
                     label: qsTr("Auto screenshot") + api.tr
-                    note: qsTr("Take an screenshot when an achievement is triggere.") + api.tr
+                    note: qsTr("Take an screenshot when an achievement is triggered.") + api.tr
 
                     checked: api.internal.recalbox.getBoolParameter("global.retroachievements.screenshot")
                     onCheckedChanged: api.internal.recalbox.setBoolParameter("global.retroachievements.screenshot",checked);
@@ -183,10 +175,32 @@ FocusScope {
                 ToggleOption {
                     id: optUnlockSoundsAchievementActivate
                     label: qsTr("Activate unlock sounds") + api.tr
-                    note: qsTr("Play Sounds if you unlock a trophies.") + api.tr
+                    note: qsTr("Play Sounds if you unlock any trophy.") + api.tr
 
                     checked: api.internal.recalbox.getBoolParameter("global.retroachievements.unlock.sound")
                     onCheckedChanged: api.internal.recalbox.setBoolParameter("global.retroachievements.unlock.sound",checked);
+                    onFocusChanged: container.onFocus(this)
+                    KeyNavigation.down: optEncoreMode
+                    visible: optRetroachievementActivate.checked
+                }
+                ToggleOption {
+                    id: optEncoreMode
+                    label: qsTr("Activate 'Encore' mode") + api.tr
+                    note: qsTr("To see when we reach a trophy again.") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter("global.retroachievements.encore")
+                    onCheckedChanged: api.internal.recalbox.setBoolParameter("global.retroachievements.encore",checked);
+                    onFocusChanged: container.onFocus(this)
+                    KeyNavigation.down: optRichPresence
+                    visible: optRetroachievementActivate.checked
+                }
+                ToggleOption {
+                    id: optRichPresence
+                    label: qsTr("Rich presence") + api.tr
+                    note: qsTr("Update your status during a game session to retroachievements.org") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter("global.retroachievements.richpresence")
+                    onCheckedChanged: api.internal.recalbox.setBoolParameter("global.retroachievements.richpresence",checked);
                     onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optChallengeIndicators
                     visible: optRetroachievementActivate.checked
@@ -198,6 +212,17 @@ FocusScope {
 
                     checked: api.internal.recalbox.getBoolParameter("global.retroachievements.challenge.indicators")
                     onCheckedChanged: api.internal.recalbox.setBoolParameter("global.retroachievements.challenge.indicators",checked);
+                    onFocusChanged: container.onFocus(this)
+                    KeyNavigation.down: optLeaderboards
+                    visible: optRetroachievementActivate.checked
+                }
+                ToggleOption {
+                    id: optLeaderboards
+                    label: qsTr("Leaderboards") + api.tr
+                    note: qsTr("Competitive score and time tracking challenges integrated directly into games") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter("global.retroachievements.leaderboards")
+                    onCheckedChanged: api.internal.recalbox.setBoolParameter("global.retroachievements.leaderboards",checked);
                     onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optRAIconsInLists
                     visible: optRetroachievementActivate.checked
@@ -228,23 +253,18 @@ FocusScope {
                     onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optNetplayNickname
                 }
-                SimpleButton {
+                TextFieldOption {
                     id: optNetplayNickname
 
                     label: qsTr("Netplay nickname") + api.tr
                     note: qsTr("Set your netplay nickname") + api.tr
 
-                    TextFieldOption {
-                        id: netplayNickname
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        horizontalAlignment: TextInput.AlignRight
-                        placeholderText: qsTr("Nickname") + api.tr
-                        text: api.internal.recalbox.getStringParameter("global.netplay.nickname")
-                        echoMode: TextInput.Normal
-                        inputMethodHints: Qt.ImhNoPredictiveText
-                        onEditingFinished: api.internal.recalbox.setStringParameter("global.netplay.nickname", netplayNickname.text)
-                    }
+                    textfield.horizontalAlignment: TextInput.AlignRight
+                    textfield.placeholderText: qsTr("Nickname") + api.tr
+                    textfield.text: api.internal.recalbox.getStringParameter("global.netplay.nickname")
+                    textfield.echoMode: TextInput.Normal
+                    textfield.inputMethodHints: Qt.ImhNoPredictiveText
+                    textfield.onEditingFinished: api.internal.recalbox.setStringParameter("global.netplay.nickname", textfield.text)
 
                     onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optNetplayRooms

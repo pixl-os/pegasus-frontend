@@ -15,6 +15,7 @@ FocusScope {
     signal close
     signal openWineConfiguration
     signal openProtonConfiguration
+    signal openGameConfiguration
 
     width: parent.width
     height: parent.height
@@ -168,7 +169,7 @@ FocusScope {
                     id: optGameInfo
                     visible: game ? true : false
                     width: parseInt(parent.width/4)*3
-                    showUnderline: false
+                    showFocus: false
                     wrapMode: Text.NoWrap
                     launchedAsDialogBox: root.launchedAsDialogBox
                     property string game_path: game ? game.files.get(0).path : ""
@@ -241,12 +242,12 @@ FocusScope {
                                           ((teknoParrotData.nvidia_issues !== null) ? " - issues : " + teknoParrotData.nvidia_issues + "<br>" : "<br>") +
                                           ((teknoParrotData.general_issues !== null) ? "General issues : " + teknoParrotData.general_issues : "")
 
-                            console.log("sed -n 's/.*<GameExecutableLocation>\\(.*\\)<\\/GameExecutableLocation>.*/\\1/p' /usr/bin/teknoparrot/GameSetup/" + optGameInfo.rom_name + ".xml | tr -d '\\n' | tr -d '\\r'");
+                            //console.log("sed -n 's/.*<GameExecutableLocation>\\(.*\\)<\\/GameExecutableLocation>.*/\\1/p' /usr/bin/teknoparrot/GameSetup/" + optGameInfo.rom_name + ".xml | tr -d '\\n' | tr -d '\\r'");
                             optGameInfo.exe_path = api.internal.system.run("sed -n 's/.*<GameExecutableLocation>\\(.*\\)<\\/GameExecutableLocation>.*/\\1/p' /usr/bin/teknoparrot/GameSetup/" + optGameInfo.rom_name + ".xml | tr -d '\\n' | tr -d '\\r'");
                             optGameInfo.exe_path = optGameInfo.exe_path.replace(/\\/g, "/");
                             //check if missing or not
                             if(api.internal.system.run("test -f \"" + optGameInfo.game_path + "/" + optGameInfo.exe_path + "\" && echo \"true\" | tr -d '\\n' | tr -d '\\r'") === "true"){
-                                console.log("sh /recalbox/scripts/pixl-arch-exe.sh \"" + optGameInfo.game_path + "/" + optGameInfo.exe_path + "\" | tr -d '\\n' | tr -d '\\r'");
+                                //console.log("sh /recalbox/scripts/pixl-arch-exe.sh \"" + optGameInfo.game_path + "/" + optGameInfo.exe_path + "\" | tr -d '\\n' | tr -d '\\r'");
                                 optGameInfo.exe_arch = api.internal.system.run("sh /recalbox/scripts/pixl-arch-exe.sh \"" + optGameInfo.game_path + "/" + optGameInfo.exe_path + "\" | tr -d '\\n' | tr -d '\\r'");
                                 optGameInfo.exe_path = optGameInfo.exe_path + "<font color='#2ECC71'> (" + qsTr("Found") + api.tr + ")" + "</font>";
                             }
@@ -449,6 +450,20 @@ FocusScope {
                         container.onFocus(this)
                     }
 
+                    KeyNavigation.down: optTeknoparrotOption6
+                }
+                ToggleOption {
+                    id: optTeknoparrotOption6
+                    label: qsTr("Rotate 'Tate' Game") + api.tr
+                    note: qsTr("To rotate gamez from Open Parrot") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter(prefix + ".rotate.tate", false)
+                    onCheckedChanged: {
+                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".rotate.tate",false)){
+                            api.internal.recalbox.setBoolParameter(prefix + ".rotate.tate",checked);
+                        }
+                    }
+                    onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optTeknoparrotOption1
                 }
 
@@ -458,21 +473,78 @@ FocusScope {
                     symbol: "\uf181"
                     symbolFontFamily: globalFonts.ion
                 }
-                ToggleOption {
+
+                ListModel {
+                    id: xinputModel
+                    ListElement { name: qsTr("No");   internal: "0"} // as false
+                    ListElement { name: qsTr("Yes");  internal: "1"} // as true
+                    ListElement { name: qsTr("Auto"); internal: "2"} // as auto mode
+                }
+
+                MultivalueOption {
                     id: optTeknoparrotOption1
 
-                    label: qsTr("Xinput") + api.tr
-                    note: qsTr("Enable Xinput mode for controllers (auto mapping forced and manage vibration) \nelse Dinput will be used. (on change, need reboot)") + api.tr
+                    //property to manage parameter name
+                    property string parameterName: prefix + ".xinput";
 
-                    checked: api.internal.recalbox.getBoolParameter(prefix + ".xinput",false) //deactivated by default to use Dinput
-                    onCheckedChanged: {
-                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".xinput",false)){
-                            api.internal.recalbox.setBoolParameter(prefix + ".xinput",checked);
+                    label: qsTr("Xinput") + api.tr
+                    note: qsTr("Enable Xinput mode for controllers (auto mapping forced and manage vibration) \nelse Dinput will be used.") + api.tr
+
+                    internalvalue: api.internal.recalbox.getStringParameter(parameterName, "2")
+
+                    property var model: xinputModel //used to store model used
+                    property var refid: optTeknoparrotOption1 //used to provide if to MultivalueBox using generic way
+
+                    /***** begin of replicable part for reuse ********/
+                    count: model.count
+
+                    font: globalFonts.awesome
+
+                    onActivate: {
+                        if(visible){
+                            //for callback by parameterslistBox
+                            listModelBox.parameterName = parameterName;
+                            listModelBox.callerid = refid;
+                            //to force update of list of parameters
+                            listModelBox.model = model;
+                            listModelBox.index = currentIndex;
+                            //to transfer focus to parameterslistBox
+                            listModelBox.focus = true;
+                        }
+                    }
+
+                    onSelect: {
+                        if(visible){
+                            value = model.get(index).name;
+                            internalvalue = model.get(index).internal;
+                        }
+                    }
+
+                    onInternalvalueChanged: {
+                        //console.log("onInternalvalueChanged visible : ",visible);
+                        if(visible){
+                            if((api.internal.recalbox.getStringParameter(parameterName) !==  internalvalue) || !value){
+                                //console.log("internalvalue : ",internalvalue);
+                                //only write override .conf file if any value change
+                                api.internal.recalbox.setStringParameter(parameterName, internalvalue)
+                                for(var i=0; i < model.count; i++){
+                                    //console.log("MultivalueOption currentIndex : ",i);
+                                    //console.log("modelData.options.get(i).name : ",model.get(i).name);
+                                    //console.log("modelData.options.get(i).internal : ",model.get(i).internal);
+                                    if(model.get(i).internal === internalvalue){
+                                        value = model.get(i).name;
+                                        //console.log("value : ",value);
+                                        currentIndex = i;
+                                    }
+                                }
+                            }
                         }
                     }
                     onFocusChanged: container.onFocus(this)
+                    /***** end of replicable part for reuse ********/
                     KeyNavigation.down: optTeknoparrotDeadZone
                 }
+
                 SliderOption {
                     id: optTeknoparrotDeadZone
 
@@ -594,56 +666,43 @@ FocusScope {
                         }
                     }
                     onFocusChanged: container.onFocus(this)
-                    KeyNavigation.down: optTeknoparrotOption3
-                }
-
-                SectionTitle {
-                    text: qsTr("'Game' configuration") + api.tr
-                    first: true
-                    symbol: "\uf179"
-                }
-                ToggleOption {
-                    id: optTeknoparrotOption3
-                    label: qsTr("Frame limiter") + api.tr
-                    note: qsTr("Activated to prevent games running too fast") + api.tr
-
-                    checked: api.internal.recalbox.getBoolParameter(prefix + ".framelimiter", true)
-                    onCheckedChanged: {
-                       if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".framelimiter",true)){
-                           api.internal.recalbox.setBoolParameter(prefix + ".framelimiter",checked);
-                       }
-                    }
-                    onFocusChanged: container.onFocus(this)
-                    KeyNavigation.down: optTeknoparrotOption6
-                }
-                ToggleOption {
-                    id: optTeknoparrotOption6
-                    label: qsTr("Rotate 'Tate' Game") + api.tr
-                    note: qsTr("To rotate gamez from Open Parrot") + api.tr
-
-                    checked: api.internal.recalbox.getBoolParameter(prefix + ".rotate.tate", false)
-                    onCheckedChanged: {
-                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".rotate.tate",false)){
-                            api.internal.recalbox.setBoolParameter(prefix + ".rotate.tate",checked);
-                        }
-                    }
-                    onFocusChanged: container.onFocus(this)
-                    KeyNavigation.down: optTeknoparrotOption31
-                }
-                ToggleOption {
-                    id: optTeknoparrotOption31
-                    label: qsTr("Force Free Play") + api.tr
-                    note: qsTr("Activate Free Play automatically if manageable by emulator") + api.tr
-
-                    checked: api.internal.recalbox.getBoolParameter(prefix + ".force.freeplay", true)
-                    onCheckedChanged: {
-                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".force.freeplay",true)){
-                            api.internal.recalbox.setBoolParameter(prefix + ".force.freeplay",checked);
-                        }
-                    }
-                    onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optTeknoparrotAdvancedConf
                 }
+
+                // SectionTitle {
+                //     text: qsTr("'Game' configuration") + api.tr
+                //     first: true
+                //     symbol: "\uf179"
+                // }
+
+                // ToggleOption {
+                //     id: optTeknoparrotOption3
+                //     label: qsTr("Frame limiter") + api.tr
+                //     note: qsTr("Activated to prevent games running too fast") + api.tr
+
+                //     checked: api.internal.recalbox.getBoolParameter(prefix + ".framelimiter", true)
+                //     onCheckedChanged: {
+                //        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".framelimiter",true)){
+                //            api.internal.recalbox.setBoolParameter(prefix + ".framelimiter",checked);
+                //        }
+                //     }
+                //     onFocusChanged: container.onFocus(this)
+                //     KeyNavigation.down: optTeknoparrotOption6
+                // }
+                // ToggleOption {
+                //     id: optTeknoparrotOption31
+                //     label: qsTr("Force Free Play") + api.tr
+                //     note: qsTr("Activate Free Play automatically if manageable by emulator") + api.tr
+
+                //     checked: api.internal.recalbox.getBoolParameter(prefix + ".force.freeplay", true)
+                //     onCheckedChanged: {
+                //         if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".force.freeplay",true)){
+                //             api.internal.recalbox.setBoolParameter(prefix + ".force.freeplay",checked);
+                //         }
+                //     }
+                //     onFocusChanged: container.onFocus(this)
+                //     KeyNavigation.down: optTeknoparrotAdvancedConf
+                // }
 
                 ToggleOption {
                     id: optTeknoparrotAdvancedConf
@@ -660,12 +719,26 @@ FocusScope {
                         }
                     }
                     onFocusChanged: container.onFocus(this)
+                    KeyNavigation.down: optGameConfiguration
+                }
+                SimpleButton {
+                    id: optGameConfiguration
+                    visible: (game && optTeknoparrotAdvancedConf.checked) ? true : false
+                    label: qsTr("Teknoparrot 'Game' configuration") + api.tr
+                    note: qsTr("To customize directly configuration especially for this game\n(only applied if 'Advanced' configuration activated)") + api.tr
+                    onActivate: {
+                        focus = true;
+                        root.openGameConfiguration();
+                    }
+                    onFocusChanged: container.onFocus(this)
+                    //pointer moved in SimpleButton desactived on default
+                    pointerIcon: true
                     KeyNavigation.down: optTeknoparrotOption4
                 }
                 ToggleOption {
                     id: optTeknoparrotOption4
                     label: qsTr("Launch UI first") + api.tr
-                    note: qsTr("Start UI first to be able to change/verify conf if needed.\n(need mouse/keyboard to navigate)") + api.tr
+                    note: qsTr("Start UI first to be able to change/verify conf if needed.\n(only applied if 'Advanced' configuration activated and need mouse/keyboard to navigate)") + api.tr
 
                     checked: api.internal.recalbox.getBoolParameter(prefix + ".launch.ui", false)
                     onCheckedChanged: {
@@ -680,7 +753,7 @@ FocusScope {
                 ToggleOption {
                     id: optTeknoparrotOption8
                     label: qsTr("Use UI Game Profile(s) if exists") + api.tr
-                    note: qsTr("To let you use your own Game/Controller Settings.\n(for testing usually)") + api.tr
+                    note: qsTr("To let you use your own Game/Controller Settings.\n(only applied if 'Advanced' configuration activated and for testing usually)") + api.tr
 
                     checked: api.internal.recalbox.getBoolParameter(prefix + ".keep.userprofile.from.ui", false)
                     onCheckedChanged: {
@@ -710,7 +783,7 @@ FocusScope {
                 ToggleOption {
                     id: optTeknoparrotOption5
                     label: qsTr("Show launcher") + api.tr
-                    note: qsTr("To show launcher console from Open Parrot") + api.tr
+                    note: qsTr("To show launcher console from Open Parrot\n(only applied if 'Advanced' configuration activated)") + api.tr
 
                     checked: api.internal.recalbox.getBoolParameter(prefix + ".show.launcher", false)
                     onCheckedChanged: {
@@ -823,6 +896,28 @@ FocusScope {
             }
         }
     }
+
+    MultivalueBox {
+        id: listModelBox
+        z: 3
+
+        //properties to manage parameter
+        property string parameterName
+        property MultivalueOption callerid
+
+        //to use index from parameterlist QAbstractList
+        //index: callerid.currentIndex
+        //reuse same model
+        //model: callerid.modelData.options
+        onClose: content.focus = true
+        onSelect: {
+            callerid.keypressed = true;
+            callerid.currentIndex = index;
+            callerid.value = model.get(index).name;
+            callerid.internalvalue = model.get(index).internal;
+        }
+    }
+
     MultivalueBox {
         id: parameterslistBox
         z: 3

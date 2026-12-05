@@ -29,16 +29,22 @@ Text {
     property int fontSize: vpx(22)
     property int horizontalPadding: launchedAsDialogBox ? vpx(10) : vpx(20)
 
+    anchors {
+        left: parent.left
+        leftMargin: horizontalPadding/2
+    }
+
     color: themeColor.textSectionTitle
     font {
         pixelSize: fontSize
         family: globalFonts.sans
         italic: true
     }
-    topPadding: font.pixelSize * (first ? 0.25 : 2.25)
+    topPadding: font.pixelSize * ((first || symbolTitle.text === "") ? 0.25 : 2.25)
 
     Text {
         id: symbolTitle
+        text: ""
         anchors {
             verticalCenter: parent.verticalCenter
             right: parent.left

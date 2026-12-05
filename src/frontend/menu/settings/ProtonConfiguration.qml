@@ -30,8 +30,8 @@ FocusScope {
     //to manage overloading
     property string prefix : game ? ("override." + emulator) : emulator
     //to manage better title in screen ScreenHeader (if we want to change it during loading)
-    property string titleHeader: game ? game.title +  " > " + qsTr("Proton configuration") + api.tr :
-        (system ? system.name + " > " + qsTr("Proton configuration") + api.tr :
+    property string titleHeader: game ? game.title +  " > " + emulator + " > " + qsTr("Proton configuration") + api.tr :
+        (system ? system.name + " > " + emulator + " > " + qsTr("Proton configuration") + api.tr :
          emulator + " > " + qsTr("Proton configuration") + api.tr)
     //function to elide text string from right
     function elideStringFromRight(text, maxLength) {
@@ -334,7 +334,7 @@ FocusScope {
                     id: optBottleInfo
                     visible: false
                     width: parseInt(parent.width/5)*4
-                    showUnderline: false
+                    showFocus: false
                     wrapMode: Text.NoWrap
                     launchedAsDialogBox: root.launchedAsDialogBox
 		    //from base installation
@@ -378,9 +378,9 @@ FocusScope {
                            "<i>" + qsTr("Windows version") + "</i>: " + api.tr + "<b>" + bottle_winver + "</b>" + "<br>" +
                            "<i>" + (optProtonPrefixWithLayers.checked ? qsTr("Env(base)") :  qsTr("Env"))  + "</i>" + " - " + bottle_size + " : " + api.tr + "<b>" + bottle_env + "</b>" + "<br>" +
                            ((renderer_env && optProtonPrefixWithLayers.checked) ? ("<i>" + qsTr("Env (renderer)") + "</i>" + " - " + renderer_layer_size + " : " + api.tr + "<b>" + renderer_env + "</b>" + "<br>")  : "") +
-                           ((system_env && !emulator_env && !game_env && optProtonPrefixWithLayers.checked) ? ("<i>" + qsTr("Env (system tricks)") + "</i>" + " - " + system_layer_size + " : " + api.tr + "<b>" + system_env + "</b>" + "<br>")  : "") +
-                           ((emulator_env && !game_env && optProtonPrefixWithLayers.checked) ? ("<i>" + qsTr("Env (emulator tricks)") + "</i>" + " - " + emulator_layer_size + " : " + api.tr + "<b>'" + emulator_env + "'</b>" + "<br>") : "") +
-                           (game_env && optProtonPrefixWithLayers.checked ? ("<i>" + qsTr("Env (game tricks)") + "</i>" + " - " + game_layer_size + " : " + api.tr + "<b>" + game_env + "</b>" + "<br>") : "")
+                           ((emulator_env && optProtonPrefixWithLayers.checked && optProtonPrefixWithEmulatorfixes.checked) ? ("<i>" + qsTr("Env (emulator tricks)") + "</i>" + " - " + emulator_layer_size + " : " + api.tr + "<b>'" + emulator_env + "'</b>" + "<br>") : "") +
+                           ((system_env && optProtonPrefixWithLayers.checked && optProtonPrefixWithSystemfixes.checked) ? ("<i>" + qsTr("Env (system tricks)") + "</i>" + " - " + system_layer_size + " : " + api.tr + "<b>" + system_env + "</b>" + "<br>")  : "") +
+                           ((game_env && optProtonPrefixWithLayers.checked && optProtonPrefixWithGamefixes.checked) ? ("<i>" + qsTr("Env (game tricks)") + "</i>" + " - " + game_layer_size + " : " + api.tr + "<b>" + game_env + "</b>" + "<br>") : "")
 
                     Component.onCompleted: {
                         wineInfoTimer.triggeredOnStart = false;
@@ -415,17 +415,18 @@ FocusScope {
                             var newId = root.generate8DigitId(dxvk, dxvknvapi, vkd3d);
                             console.log("graphics ID generated : " + newId)
                             //Renderer info (if exists)
+                            //-> RFU: not used in proton for the moment DXVK/VKD3D/DXVKNVAPI are already installed in base
                             optBottleInfo.renderer_layer_name = optProtonBottle.internalvalue.split('/').pop() + "@graphics_" + newId;
                             optBottleInfo.renderer_layer_path = optProtonBottle.internalvalue + "@graphics_" + newId;
                             console.log("optBottleInfo.renderer_layer_path: " + optBottleInfo.renderer_layer_path);
-                            //System info (if exists)
-                            optBottleInfo.system_layer_name = optProtonBottle.internalvalue.split('/').pop() + "@" + (system ? system.name : (game ? game.collections.get(0).shortName : ""));
-                            optBottleInfo.system_layer_path = optProtonBottle.internalvalue + "@" + (system ? system.name : (game ? game.collections.get(0).shortName : ""));
-                            console.log("optBottleInfo.system_layer_path: " + optBottleInfo.system_layer_path);
                             //Emulator info (if exists)
                             optBottleInfo.emulator_layer_name = optProtonBottle.internalvalue.split('/').pop() + "@" + (emulator ? emulator : "");
                             optBottleInfo.emulator_layer_path = optProtonBottle.internalvalue + "@" + (emulator ? emulator : "");
                             console.log("optBottleInfo.emulator_layer_path: " + optBottleInfo.emulator_layer_path);
+                            //System info (if exists)
+                            optBottleInfo.system_layer_name = optProtonBottle.internalvalue.split('/').pop() + "@" + (system ? system.name : (game ? game.collections.get(0).shortName : ""));
+                            optBottleInfo.system_layer_path = optProtonBottle.internalvalue + "@" + (system ? system.name : (game ? game.collections.get(0).shortName : ""));
+                            console.log("optBottleInfo.system_layer_path: " + optBottleInfo.system_layer_path);
                             //Game info (if exists)
                             if(game){
                                 var path = game.files.get(0).path; // full path of rom
@@ -466,40 +467,50 @@ FocusScope {
                             //keep only 1/2 lines max for the moment (keep 8 verbs max)
                             //"cat " + optBottleInfo.bottle_path + "/pfx/winetricks.log " + optBottleInfo.bottle_path + "/pfx/winetricks.log.forced 2>/dev/null | xargs -n 8 | head -n 4"
 
-                            optBottleInfo.bottle_env = api.internal.system.run("cat " + optBottleInfo.bottle_path + "/pfx/winetricks.log " + optBottleInfo.bottle_path + "/pfx/winetricks.log.forced 2>/dev/null | xargs -n 8 | head -n 4 | tr -d '\\n' | tr -d '\\r'");
-                            optBottleInfo.renderer_env = api.internal.system.run("cat " + optBottleInfo.renderer_layer_path + "/pfx/winetricks.log " + optBottleInfo.renderer_layer_path + "/pfx/winetricks.log.forced 2>/dev/null | xargs -n 8 | head -n 4 | tr -d '\\n' | tr -d '\\r'");
-                            optBottleInfo.system_env = api.internal.system.run("cat " + optBottleInfo.system_layer_path + "/pfx/winetricks.log " + optBottleInfo.system_layer_path + "/pfx/winetricks.log.forced 2>/dev/null | xargs -n 8 | head -n 4 | tr -d '\\n' | tr -d '\\r'");
-                            optBottleInfo.emulator_env = api.internal.system.run("cat " + optBottleInfo.emulator_layer_path + "/pfx/winetricks.log " + optBottleInfo.emulator_layer_path + "/pfx/winetricks.log.forced 2>/dev/null | xargs -n 8 | head -n 4 | tr -d '\\n' | tr -d '\\r'");
-                            optBottleInfo.game_env = api.internal.system.run("cat " + optBottleInfo.game_layer_path + "/pfx/winetricks.log " + optBottleInfo.game_layer_path + "/pfx/winetricks.log.forced 2>/dev/null | xargs -n 8 | head -n 4 | tr -d '\\n' | tr -d '\\r'");
+                            //get version of proton from bottle selected
+                            var protonEngine = optProtonBottle.value.split('(')[0].trim();
+
+                            //get version of dxvk from proton itself
+                            optBottleInfo.bottle_env = "dxvk " + api.internal.system.run("cat /usr/proton/" + protonEngine + "/files/lib/wine/dxvk/version").split(' ')[3];
+                            //get version of vkd3d from proton itself
+                            optBottleInfo.bottle_env = optBottleInfo.bottle_env + " vkd3d-proton " + api.internal.system.run("cat /usr/proton/" + protonEngine + "/files/lib/wine/vkd3d-proton/version").split(' ')[3];
+                            //get version of nvapi from proton itself
+                            optBottleInfo.bottle_env = optBottleInfo.bottle_env + " nvapi " + api.internal.system.run("cat /usr/proton/" + protonEngine + "/files/lib/wine/nvapi/version").split(' ')[3];
+
+                            optBottleInfo.bottle_env = optBottleInfo.bottle_env + " " + api.internal.system.run("cat " + optBottleInfo.bottle_path + "/pfx/winetricks.log " + optBottleInfo.bottle_path + "/pfx/winetricks.log.forced 2>/dev/null | xargs -n 8 | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
+                            optBottleInfo.renderer_env = api.internal.system.run("cat " + optBottleInfo.renderer_layer_path + "/pfx/winetricks.log " + optBottleInfo.renderer_layer_path + "/pfx/winetricks.log.forced 2>/dev/null | xargs -n 8 | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
+                            optBottleInfo.emulator_env = api.internal.system.run("cat " + optBottleInfo.emulator_layer_path + "/pfx/winetricks.log " + optBottleInfo.emulator_layer_path + "/pfx/winetricks.log.forced 2>/dev/null | xargs -n 8 | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
+                            optBottleInfo.system_env = api.internal.system.run("cat " + optBottleInfo.system_layer_path + "/pfx/winetricks.log " + optBottleInfo.system_layer_path + "/pfx/winetricks.log.forced 2>/dev/null | xargs -n 8 | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
+                            optBottleInfo.game_env = api.internal.system.run("cat " + optBottleInfo.game_layer_path + "/pfx/winetricks.log " + optBottleInfo.game_layer_path + "/pfx/winetricks.log.forced 2>/dev/null | xargs -n 8 | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
 
                             //remove "env" info from lower layers and prepare size
-                            if(optBottleInfo.game_env !==""){
-                                optBottleInfo.game_env = removeExistingValues(optBottleInfo.game_env,optBottleInfo.renderer_env)
-                                optBottleInfo.game_layer_size = "";
-                                api.internal.system.runAsync("du -sh \"" + optBottleInfo.game_layer_path + "\" | awk '{print $1}' | tr -d '\\n' | tr -d '\\r' > \"/tmp/" + optBottleInfo.game_layer_name + ".size\"", "thread");
-                            }
-                            else if(optBottleInfo.emulator_env !==""){
-                                optBottleInfo.emulator_env = removeExistingValues(optBottleInfo.emulator_env,optBottleInfo.renderer_env)
-                                optBottleInfo.emulator_layer_size = "";
-                                api.internal.system.runAsync("du -sh \"" + optBottleInfo.emulator_layer_path + "\" | awk '{print $1}' | tr -d '\\n' | tr -d '\\r' > \"/tmp/" + optBottleInfo.emulator_layer_name + ".size\"", "thread");
-                            }
-                            else if(optBottleInfo.system_env !==""){
-                                optBottleInfo.system_env = removeExistingValues(optBottleInfo.system_env,optBottleInfo.renderer_env)
-                                optBottleInfo.system_layer_size = "";
-                                api.internal.system.runAsync("du -sh \"" + optBottleInfo.system_layer_path + "\" | awk '{print $1}' | tr -d '\\n' | tr -d '\\r' > \"/tmp/" + optBottleInfo.system_layer_name + ".size\"", "thread");
-                            }
                             if(optBottleInfo.renderer_env !==""){
-                                optBottleInfo.renderer_env = removeExistingValues(optBottleInfo.renderer_env,optBottleInfo.bottle_env)
+                                optBottleInfo.renderer_env = removeExistingValues(optBottleInfo.renderer_env,optBottleInfo.bottle_env).trim()
                                 optBottleInfo.renderer_layer_size = "";
                                 api.internal.system.runAsync("du -sh \"" + optBottleInfo.renderer_layer_path + "\" | awk '{print $1}' | tr -d '\\n' | tr -d '\\r' > \"/tmp/" + optBottleInfo.renderer_layer_name + ".size\"", "thread");
                             }
+                            if(optBottleInfo.emulator_env !==""){
+                                optBottleInfo.emulator_env = removeExistingValues(optBottleInfo.emulator_env,optBottleInfo.bottle_env + " " + optBottleInfo.renderer_env).trim()
+                                optBottleInfo.emulator_layer_size = "";
+                                api.internal.system.runAsync("du -sh \"" + optBottleInfo.emulator_layer_path + "\" | awk '{print $1}' | tr -d '\\n' | tr -d '\\r' > \"/tmp/" + optBottleInfo.emulator_layer_name + ".size\"", "thread");
+                            }
+                            if(optBottleInfo.system_env !==""){
+                                optBottleInfo.system_env = removeExistingValues(optBottleInfo.system_env,optBottleInfo.bottle_env + " " + optBottleInfo.renderer_env + " " + optBottleInfo.emulator_env).trim()
+                                optBottleInfo.system_layer_size = "";
+                                api.internal.system.runAsync("du -sh \"" + optBottleInfo.system_layer_path + "\" | awk '{print $1}' | tr -d '\\n' | tr -d '\\r' > \"/tmp/" + optBottleInfo.system_layer_name + ".size\"", "thread");
+                            }
+                            if(optBottleInfo.game_env !==""){
+                                optBottleInfo.game_env = removeExistingValues(optBottleInfo.game_env,optBottleInfo.bottle_env + " " + optBottleInfo.renderer_env + " " + optBottleInfo.emulator_env + " " + optBottleInfo.system_env).trim()
+                                optBottleInfo.game_layer_size = "";
+                                api.internal.system.runAsync("du -sh \"" + optBottleInfo.game_layer_path + "\" | awk '{print $1}' | tr -d '\\n' | tr -d '\\r' > \"/tmp/" + optBottleInfo.game_layer_name + ".size\"", "thread");
+                            }
                             directorySizeTimer.start();
 
-                            console.log("optBottleInfo.bottle_env : " + optBottleInfo.bottle_env)
-                            console.log("optBottleInfo.renderer_env : " + optBottleInfo.renderer_env)
-                            console.log("optBottleInfo.system_env : " + optBottleInfo.system_env)
-                            console.log("optBottleInfo.emulator_env : " + optBottleInfo.emulator_env)
-                            console.log("optBottleInfo.game_env : " + optBottleInfo.game_env)
+                            console.log("optBottleInfo.bottle_env : '" + optBottleInfo.bottle_env + "'")
+                            console.log("optBottleInfo.renderer_env : '" + optBottleInfo.renderer_env + "'")
+                            console.log("optBottleInfo.emulator_env : '" + optBottleInfo.emulator_env + "'")
+                            console.log("optBottleInfo.system_env : '" + optBottleInfo.system_env + "'")
+                            console.log("optBottleInfo.game_env : '" + optBottleInfo.game_env + "'")
 
                             //reset color
                             optProtonBottle.color = themeColor.textValue;
@@ -608,6 +619,7 @@ FocusScope {
                 // to clean/delete "bottle" selected
                 SimpleButton {
                     id: btnCleanSelectedBottle
+                    showFocus: false
                     Rectangle {
                         id: containerValidateSelectedEmulatorBottles
                         width: parent.width
@@ -694,21 +706,6 @@ FocusScope {
                     }
                     visible: optProtonBottle.internalvalue === "" ? true : false
                     KeyNavigation.down: optProtonPrefixWithLayers
-                }
-                ToggleOption {
-                    id: optProtonPrefixWithLayers
-                    label: qsTr("Bottle with layers") + api.tr
-                    note: qsTr("Install dependencies and execute Wine Prefix/Bottle layers\n(Per game using a common bottle base)") + api.tr
-
-                    checked: api.internal.recalbox.getBoolParameter(prefix + ".proton.prefixwithlayer", true)
-                    onCheckedChanged: {
-                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".proton.prefixwithlayer", true)){
-                            api.internal.recalbox.setBoolParameter(prefix + ".proton.prefixwithlayer",checked);
-                        }
-                    }
-                    onFocusChanged: container.onFocus(this)
-                    visible: devModeActivated
-                    KeyNavigation.down: optProtonSoftRenderer
                 }
                 //RFU
                 /*MultivalueOption {
@@ -908,6 +905,74 @@ FocusScope {
                     visible: optProtonBottle.internalvalue === "" && devModeActivated ? true : false
                     KeyNavigation.down: optProtonSoftRenderer
                 }*/
+                //****************************** section to manage Wine layer/fixes of this emulator/system/game *******************************
+                SectionTitle {
+                    text: qsTr("Wine 'Layer' and 'Fixes' configuration") + api.tr
+                    first: true
+                    visible: devModeActivated
+                    symbol: "\uf22d"
+                    symbolFontFamily: globalFonts.ion
+                }
+                ToggleOption {
+                    id: optProtonPrefixWithLayers
+                    label: qsTr("Bottle with layers") + api.tr
+                    note: qsTr("Install dependencies and execute Wine Prefix/Bottle layers\n(per emulator, system or game using a common bottle base)") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter(prefix + ".proton.prefixwithlayer", true)
+                    onCheckedChanged: {
+                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".proton.prefixwithlayer", true)){
+                            api.internal.recalbox.setBoolParameter(prefix + ".proton.prefixwithlayer",checked);
+                        }
+                    }
+                    onFocusChanged: container.onFocus(this)
+                    visible: devModeActivated
+                    KeyNavigation.down: optProtonPrefixWithEmulatorfixes
+                }
+                ToggleOption {
+                    id: optProtonPrefixWithEmulatorfixes
+                    label: qsTr("Bottle with emulator fix") + api.tr
+                    note: qsTr("Install emulator fix if exists in Wine Prefix/Bottle layers") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter(prefix + ".proton.prefixwithemulatorfix", true)
+                    onCheckedChanged: {
+                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".proton.prefixwithemulatorfix", true)){
+                            api.internal.recalbox.setBoolParameter(prefix + ".proton.prefixwithemulatorfix",checked);
+                        }
+                    }
+                    onFocusChanged: container.onFocus(this)
+                    visible: devModeActivated
+                    KeyNavigation.down: optProtonPrefixWithSystemfixes
+                }
+                ToggleOption {
+                    id: optProtonPrefixWithSystemfixes
+                    label: qsTr("Bottle with system fix") + api.tr
+                    note: qsTr("Install system fix if exists in Wine Prefix/Bottle layers") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter(prefix + ".proton.prefixwithsystemfix", true)
+                    onCheckedChanged: {
+                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".proton.prefixwithsystemfix", true)){
+                            api.internal.recalbox.setBoolParameter(prefix + ".proton.prefixwithsystemfix",checked);
+                        }
+                    }
+                    onFocusChanged: container.onFocus(this)
+                    visible: devModeActivated
+                    KeyNavigation.down: optProtonPrefixWithGamefixes
+                }
+                ToggleOption {
+                    id: optProtonPrefixWithGamefixes
+                    label: qsTr("Bottle with game fix") + api.tr
+                    note: qsTr("Install game fix if exists in Wine Prefix/Bottle layers") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter(prefix + ".proton.prefixwithgamefix", true)
+                    onCheckedChanged: {
+                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".proton.prefixwithgamefix", true)){
+                            api.internal.recalbox.setBoolParameter(prefix + ".proton.prefixwithgamefix",checked);
+                        }
+                    }
+                    onFocusChanged: container.onFocus(this)
+                    visible: devModeActivated
+                    KeyNavigation.down: optProtonSoftRenderer
+                }
 
                 //****************************** section to manage wine version of this emulator*****************************************
                 SectionTitle {
@@ -979,12 +1044,12 @@ FocusScope {
                         container.onFocus(this)
                     }
                     visible: !optProtonSoftRenderer.checked
-                    KeyNavigation.down: optProtonDxvkVersion
+                    KeyNavigation.down: optProtonNVapi
                 }
-                MultivalueOption {
+                /*MultivalueOption {
                     id: optProtonDxvkVersion
                     //property to manage parameter name
-                    property string parameterName : prefix + ".dxvk"
+                    property string parameterName : prefix + ".proton.dxvk"
 
                     label: qsTr("DXVK version (for DirectX 9, 10 et 11)") + api.tr
                     note: qsTr("Select the one to use, keep 'auto' if you don't know") + "\n" +
@@ -1033,7 +1098,7 @@ FocusScope {
                 MultivalueOption {
                     id: optProtonVkd3dVersion
                     //property to manage parameter name
-                    property string parameterName : prefix + ".vkd3d"
+                    property string parameterName : prefix + ".proton.vkd3d"
 
                     label: qsTr("VKD3D version (for DirectX 12)") + api.tr
                     note: qsTr("Select the one to use, keep 'auto' if you don't know") + "\n" +
@@ -1078,27 +1143,27 @@ FocusScope {
                     }
                     visible: !optProtonSoftRenderer.checked && devModeActivated
                     KeyNavigation.down: optProtonNVapi
-                }
+                }*/
                 //to enable Nvidia-specific features (like DLSS, Ray Tracing, or Reflex)
                 ToggleOption {
                     id: optProtonNVapi
                     label: qsTr("Wine NVAPI for Nvidia-specific features)") + api.tr
                     note: qsTr("like DLSS, Ray Tracing, or Reflex running via DXVK/VKD3D") + api.tr
 
-                    checked: api.internal.recalbox.getBoolParameter(prefix + ".winenvapi", false)
+                    checked: api.internal.recalbox.getBoolParameter(prefix + ".proton.winenvapi", false)
                     onCheckedChanged: {
-                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".winenvapi",false)){
-                            api.internal.recalbox.setBoolParameter(prefix + ".winenvapi",checked);
+                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".proton.winenvapi",false)){
+                            api.internal.recalbox.setBoolParameter(prefix + ".proton.winenvapi",checked);
                         }
                     }
                     onFocusChanged: container.onFocus(this)
                     visible: !optProtonSoftRenderer.checked && devModeActivated
-                    KeyNavigation.down: optProtonDxvkNapiVersion
+                    KeyNavigation.down: optProtonDxvkFramerate
                 }
-                MultivalueOption {
+                /*MultivalueOption {
                     id: optProtonDxvkNapiVersion
                     //property to manage parameter name
-                    property string parameterName : prefix + ".dxvknvapi"
+                    property string parameterName : prefix + ".proton.dxvknvapi"
 
                     label: qsTr("DXVK-NVAPI version") + api.tr
                     note: qsTr("Select the one to use, keep 'auto' if you don't know") + "\n" +
@@ -1143,8 +1208,7 @@ FocusScope {
                     }
                     visible: !optProtonSoftRenderer.checked && optProtonNVapi.checked && devModeActivated
                     KeyNavigation.down: optProtonDxvkFramerate
-                }
-		
+                }*/
                 MultivalueOption {
                     id: optProtonDxvkFramerate
                     visible: ((optProtonRenderer.internalvalue !== "gl") && devModeActivated && !optProtonSoftRenderer.checked)  ? true : false
@@ -1416,6 +1480,7 @@ FocusScope {
                 // to clean/delete "bottle" before re-installation
                 SimpleButton {
                     id: btnCleanEmulatorBottles
+                    showFocus: false
                     Rectangle {
                         id: containerValidateCleanEmulatorBottles
                         width: parent.width
@@ -1457,6 +1522,7 @@ FocusScope {
                 // to install/uninstall wine/proton versions
                 SimpleButton {
                     id: btnManageProtonEmbedded
+                    showFocus: false
                     Rectangle {
                         id: containerValidateManageProtonEmbedded
                         width: parent.width
@@ -1842,8 +1908,8 @@ FocusScope {
                 //force refreash of list of WINE engine/appimage if needed
                 //reset parameterlist cache
                 optProtonEngine.value = api.internal.recalbox.parameterslist.currentName(optProtonEngine.parameterName + ".resetcache");
-                optProtonDxvkVersion.value = api.internal.recalbox.parameterslist.currentName(optProtonDxvkVersion.parameterName + ".resetcache");
-                optProtonVkd3dVersion.value = api.internal.recalbox.parameterslist.currentName(optProtonVkd3dVersion.parameterName + ".resetcache");
+                //optProtonDxvkVersion.value = api.internal.recalbox.parameterslist.currentName(optProtonDxvkVersion.parameterName + ".resetcache");
+                //optProtonVkd3dVersion.value = api.internal.recalbox.parameterslist.currentName(optProtonVkd3dVersion.parameterName + ".resetcache");
 
                 //to manage focus
                 content.focus = true;
