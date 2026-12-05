@@ -120,6 +120,14 @@ All notable changes to this project will be documented in this file (focus on ch
 			- feature to update override only for values changes especially for MultiValueOption and TextFieldOption
 			- add "type" in game config names
 			- fix to add management of game with "-" to  use different versions of the same game
+		- introduce the xinput "auto" mode able to detect type of controllers from driver type
+		- update to propose more internal game resolution
+		- add overlay support from menu in case of teknoparrot
+		- add more resolutions for 16/9, 32/9 & 21/9
+		- add feature to display better "multiple gamefixes" management using layers for proton/wine
+		- feature to support of 448i CRT 4/3 format
+		- add parameters to activate "fixes" to emulator, system and/or game level (wine and proton)
+		- add details how to use "auto" for wow64 as a 32/64 bits way
 
 	- introduce possibility to display an image from list selection:
 		- add splitted listview with title/tab management
