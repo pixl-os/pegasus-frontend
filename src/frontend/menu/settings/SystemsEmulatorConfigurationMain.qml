@@ -742,6 +742,9 @@ FocusScope {
                                       case 'teknoparrot':
                                           hasOverlaySupport = true;
                                         break;
+                                      case 'wal':
+                                          hasOverlaySupport = true;
+                                        break;
                                       default:
                                           hasOverlaySupport = false;
                                     }
@@ -789,7 +792,7 @@ FocusScope {
                             }
                         }
                         onLoaded: {
-                            //console.log("Content loaded!");
+                            console.log("Content loaded!");
                             // You can access properties and functions of the loaded item
                             if (item) {
                                 //console.log("Object acessibled!");
