@@ -1033,20 +1033,20 @@ QStringList GetParametersList(QString Parameter)
                             << "+seh";
         return ListOfValue;
     }
-    //******************************************** For teknoparrot***************************************************
-    else if (Parameter == "teknoparrot.windowed")
+    //******************************************** For teknoparrot/windows-arcade-loader**************************************************
+    else if (Parameter.endsWith(".windowed"))
     {
         ListOfValue << QObject::tr("Auto") << QObject::tr("Yes") << QObject::tr("No");
         ListOfInternalValue << "auto" << "yes" << "no";
     }
-    else if (Parameter == "teknoparrot.versus.controller.mapping")
+    else if (Parameter.endsWith(".versus.controller.mapping"))
     {
         ListOfValue << QObject::tr("From yaml file mappings") << QObject::tr("For 6 Buttons Gamepad/Panel") << QObject::tr("For 6 Buttons Gamepad/Panel (alternative)") << QObject::tr("For 8 Buttons Gamepad/Panel") << QObject::tr("For 8 Buttons Gamepad/Panel (alternative)");
         ListOfInternalValue << "" << "6buttons" << "6buttons_bis "<< "8buttons" << "8buttons_bis";
         //to display preview of buttons
         ListOfPicture << "../../../assets/x_buttons_panel.png" << "../../../assets/6_buttons_panel.png" << "../../../assets/6_buttons_panel_bis.png" << "../../../assets/8_buttons_panel.png" << "../../../assets/8_buttons_panel_bis.png";
     }
-    else if (Parameter == "teknoparrot.screen.resolution")
+    else if (Parameter.endsWith(".screen.resolution"))
     {
         // # screen resolution
         // # if "auto" is selected, parameter will be empty (we let game manage its resolution)
@@ -1057,7 +1057,7 @@ QStringList GetParametersList(QString Parameter)
         ListOfValue << QObject::tr("Auto") << QObject::tr("720p - HD") << QObject::tr("1080p - Full HD") << QObject::tr("1440p - Quad HD/2K") << QObject::tr("2160p - Ultra HD/4K");
         ListOfInternalValue << "" << "1280x720" << "1920x1080" << "2560x1440" << "3840x2160";
     }
-    else if (Parameter == "teknoparrot.game.resolution")
+    else if (Parameter.endsWith(".game.resolution"))
     {
         //Arcade System   ,Typical Resolution(s),Aspect Ratio,Notable Games
         //Sega RingEdge   ,1280x720 / 1360x768  ,16:9,"Initial D 6/7, Project DIVA Arcade"
