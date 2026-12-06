@@ -231,19 +231,20 @@ FocusScope {
                     }
                     property string game_genre: ""
                     property string exe_path: ""
+                    property string game_id: ""
                     property string exe_arch : "" // 32 or 64 bits
-                    property string walDescription: "<br><br><br><br><br>"
+                    property string description: "<br><br><br><br><br>"
                     labelFormat: Text.RichText
                     label: "<u>" + qsTr("Windows Arcade Loader Information for this game:") + "</u>"
                     // Set the format to RichText
                     noteFormat: Text.RichText
-                    note:  "<i>" + qsTr("WAL Rom Name:") + "</i>: " + api.tr + "<b>" + rom_name + "</b>" + "<br>" +
-                           "<i>" + qsTr("WAL Game Genre:") + "</i>: " + api.tr + "<b>" + game_genre + "</b>" + "<br>" +
+                    note:  "<i>" + qsTr("Rom Name:") + "</i>: " + api.tr + "<b>" + rom_name + "</b>" + "<br>" +
+                           "<i>" + qsTr("WAL Game ID:") + "</i>: " + api.tr + "<b>" + game_id + "</b>" + "<br>" +
                            //removed to limit number of lines/info already from previous screen in fact
-                           //"<i>" + qsTr("WAL Game path:") + "</i>: " + api.tr + "<b>" + game_path + "</b>" + "<br>" +
+                           //"<i>" + qsTr("Game path:") + "</i>: " + api.tr + "<b>" + game_path + "</b>" + "<br>" +
                            "<i>" + qsTr("Executable Path") + "</i>: " + api.tr + "<b>" + exe_path + "</b>" + "<br>" +
-                           "<i>" + qsTr("Executable architecture") + "</i>: " + api.tr + "<b>" + exe_arch + "</b>" + "<br>" +
-                           walDescription
+                           "<i>" + qsTr("Executable architecture") + "</i>: " + api.tr + "<b>" + exe_arch
+                           //+ "</b>" + "<br>" + description
 
                     pointerIcon: false
 
@@ -268,8 +269,9 @@ FocusScope {
                             var matched = matchWalGameByRelPath(dumpDir, foundExes, entries)
                             if (matched) {
                                 console.log("WAL match -> game:", matched.game, "| exe:", matched.exeRelPath);
-                                optGameInfo.walGameId = matched.game;
-                                optGameInfo.walExePath = matched.exeFullPath;
+                                optGameInfo.game_id = matched.game;
+                                optGameInfo.exe_path = matched.exeRelPath;
+                                gameInfoTimer.start();
                             } else {
                                 console.log("WAL match -> none found");
                             }
@@ -307,23 +309,24 @@ FocusScope {
                             //   b3: C
                             //   b4: D
 
-                            var JSONpath = "/usr/bin/windows-arcade-loader/systemprofiles/" + optGameInfo.rom_name + ".yaml";
-                            const fileContent = api.internal.system.run("cat \"" + JSONpath + "\"");
-                            const walData = JSON.parse(fileContent);
-                            optGameInfo.game_genre = walData.game_genre
-                            optGameInfo.walDescription = "Platform: <b>" + walData.platform + "</b><br>" +
-                                          "Known compatibilities:<br>" +
-                                          "+ AMD : " + walData.amd +
-                                          ((walData.amd_issues !== null) ? " - issues : " + walData.amd_issues + "<br>" : "<br>") +
-                                          "+ Intel : " + walData.intel +
-                                          ((walData.intel_issues !== null) ? " - issues : " + walData.intel_issues + "<br>" : "<br>") +
-                                          "+ Nvidia : " + walData.nvidia +
-                                          ((walData.nvidia_issues !== null) ? " - issues : " + walData.nvidia_issues + "<br>" : "<br>") +
-                                          ((walData.general_issues !== null) ? "General issues : " + walData.general_issues : "")
+                            //RFU but to convert from json to yaml
+                            // var JSONpath = "/usr/bin/windows-arcade-loader/systemprofiles/" + optGameInfo.game_id + ".yaml";
+                            // const fileContent = api.internal.system.run("cat \"" + JSONpath + "\"");
+                            // const walData = JSON.parse(fileContent);
+
+                            // optGameInfo.description = "Platform: <b>" + walData.platform + "</b><br>" +
+                            //               "Known compatibilities:<br>" +
+                            //               "+ AMD : " + walData.amd +
+                            //               ((walData.amd_issues !== null) ? " - issues : " + walData.amd_issues + "<br>" : "<br>") +
+                            //               "+ Intel : " + walData.intel +
+                            //               ((walData.intel_issues !== null) ? " - issues : " + walData.intel_issues + "<br>" : "<br>") +
+                            //               "+ Nvidia : " + walData.nvidia +
+                            //               ((walData.nvidia_issues !== null) ? " - issues : " + walData.nvidia_issues + "<br>" : "<br>") +
+                            //               ((walData.general_issues !== null) ? "General issues : " + walData.general_issues : "")
 
                             //console.log("sed -n 's/.*<GameExecutableLocation>\\(.*\\)<\\/GameExecutableLocation>.*/\\1/p' /usr/bin/wal/GameSetup/" + optGameInfo.rom_name + ".xml | tr -d '\\n' | tr -d '\\r'");
-                            optGameInfo.exe_path = api.internal.system.run("sed -n 's/.*<GameExecutableLocation>\\(.*\\)<\\/GameExecutableLocation>.*/\\1/p' /usr/bin/wal/GameSetup/" + optGameInfo.rom_name + ".xml | tr -d '\\n' | tr -d '\\r'");
-                            optGameInfo.exe_path = optGameInfo.exe_path.replace(/\\/g, "/");
+                            //optGameInfo.exe_path = api.internal.system.run("sed -n 's/.*<GameExecutableLocation>\\(.*\\)<\\/GameExecutableLocation>.*/\\1/p' /usr/bin/wal/GameSetup/" + optGameInfo.rom_name + ".xml | tr -d '\\n' | tr -d '\\r'");
+                            //optGameInfo.exe_path = optGameInfo.exe_path.replace(/\\/g, "/");
                             //check if missing or not
                             if(api.internal.system.run("test -f \"" + optGameInfo.game_path + "/" + optGameInfo.exe_path + "\" && echo \"true\" | tr -d '\\n' | tr -d '\\r'") === "true"){
                                 //console.log("sh /recalbox/scripts/pixl-arch-exe.sh \"" + optGameInfo.game_path + "/" + optGameInfo.exe_path + "\" | tr -d '\\n' | tr -d '\\r'");

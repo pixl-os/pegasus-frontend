@@ -191,10 +191,10 @@ FocusScope {
                     label: "<u>" + qsTr("TeknoParrot Information for this game:") + "</u>"
                     // Set the format to RichText
                     noteFormat: Text.RichText
-                    note:  "<i>" + qsTr("Teknoparrot Rom Name:") + "</i>: " + api.tr + "<b>" + rom_name + "</b>" + "<br>" +
+                    note:  "<i>" + qsTr("Rom Name:") + "</i>: " + api.tr + "<b>" + rom_name + "</b>" + "<br>" +
                            "<i>" + qsTr("Teknoparrot Game Genre:") + "</i>: " + api.tr + "<b>" + game_genre + "</b>" + "<br>" +
                            //removed to limit number of lines/info already from previous screen in fact
-                           //"<i>" + qsTr("Teknoparrot Game path:") + "</i>: " + api.tr + "<b>" + game_path + "</b>" + "<br>" +
+                           //"<i>" + qsTr("Game path:") + "</i>: " + api.tr + "<b>" + game_path + "</b>" + "<br>" +
                            "<i>" + qsTr("Executable Path") + "</i>: " + api.tr + "<b>" + exe_path + "</b>" + "<br>" +
                            "<i>" + qsTr("Executable architecture") + "</i>: " + api.tr + "<b>" + exe_arch + "</b>" + "<br>" +
                            teknoParrotDescription
