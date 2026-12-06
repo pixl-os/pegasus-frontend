@@ -199,8 +199,12 @@ FocusScope {
                            "<i>" + qsTr("Executable architecture") + "</i>: " + api.tr + "<b>" + exe_arch + "</b>" + "<br>" +
                            teknoParrotDescription
                     Component.onCompleted: {
-                        gameInfoTimer.triggeredOnStart = false;
-                        gameInfoTimer.start();
+                        if(optGameInfo){
+                            if(optGameInfo.rom_name !== ""){
+                                gameInfoTimer.triggeredOnStart = false;
+                                gameInfoTimer.start();
+                            }
+                        }
                     }
                     pointerIcon: false
 

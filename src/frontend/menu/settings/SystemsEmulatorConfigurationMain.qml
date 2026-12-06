@@ -792,7 +792,7 @@ FocusScope {
                             }
                         }
                         onLoaded: {
-                            console.log("Content loaded!");
+                            //console.log("Content loaded!");
                             // You can access properties and functions of the loaded item
                             if (item) {
                                 //console.log("Object acessibled!");
