@@ -231,6 +231,8 @@ FocusScope {
                     }
                     property string game_genre: ""
                     property string exe_path: ""
+                    property string exe_md5: ""
+                    property string exe_size: ""
                     property string game_id: ""
                     property string exe_arch : "" // 32 or 64 bits
                     property string description: "<br><br><br><br><br>"
@@ -243,6 +245,8 @@ FocusScope {
                            //removed to limit number of lines/info already from previous screen in fact
                            //"<i>" + qsTr("Game path:") + "</i>: " + api.tr + "<b>" + game_path + "</b>" + "<br>" +
                            "<i>" + qsTr("Executable Path") + "</i>: " + api.tr + "<b>" + exe_path + "</b>" + "<br>" +
+                           "<i>" + qsTr("Executable Size") + "</i>: " + api.tr + "<b>" + exe_size + " " + qsTr("Bytes") + api.tr + "</b>" + "<br>" +
+                           "<i>" + qsTr("Executable MD5 HASH") + "</i>: " + api.tr + "<b>" + exe_md5 + "</b>" + "<br>" +
                            "<i>" + qsTr("Executable architecture") + "</i>: " + api.tr + "<b>" + exe_arch
                            //+ "</b>" + "<br>" + description
 
@@ -260,7 +264,7 @@ FocusScope {
                     //timer to find .exe to identify the game selected
                     Timer {
                         id: scanTimer
-                        interval: 200 // Run the timer after 200 ms
+                        interval: 100 // Run the timer after 100 ms
                         repeat: false
                         onTriggered: {
                             findExesAsyncLike()
@@ -271,6 +275,8 @@ FocusScope {
                                 console.log("WAL match -> game:", matched.game, "| exe:", matched.exeRelPath);
                                 optGameInfo.game_id = matched.game;
                                 optGameInfo.exe_path = matched.exeRelPath;
+                                optGameInfo.exe_size = matched.size;
+                                optGameInfo.exe_md5 = matched.md5;
                                 gameInfoTimer.start();
                             } else {
                                 console.log("WAL match -> none found");
@@ -281,7 +287,7 @@ FocusScope {
                     //timer to update game information
                     Timer {
                         id: gameInfoTimer
-                        interval: 200 // Run the timer after 200 ms
+                        interval: 100 // Run the timer after 100 ms
                         repeat: false
                         running: false
                         triggeredOnStart: false

@@ -2931,7 +2931,8 @@ Window {
                         game: candEntry.game,
                         exeRelPath: candMatchFile.relPath,
                         exeFullPath: candMatchFile.fullPath,
-                        md5: candEntry.md5
+                        md5: candEntry.md5,
+                        size: candEntry.size
                     };
                 }
             }
@@ -2950,7 +2951,8 @@ Window {
             game: fallback.entry.game,
             exeRelPath: fallback.file.relPath,
             exeFullPath: fallback.file.fullPath,
-            md5: fallback.entry.md5
+            md5: fallback.entry.md5,
+            size: fallback.entry.size
         };
     }
     //***********************************************************END OF WAL INDEX MANAGEMENT****************************************************************
