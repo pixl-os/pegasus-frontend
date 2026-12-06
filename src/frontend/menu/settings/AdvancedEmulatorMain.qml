@@ -26,6 +26,7 @@ FocusScope {
     signal openSupermodelSettings
     signal openPpssppSettings
     signal openTeknoParrotSettings
+    signal openWalSettings
     signal openYuzuSettings
     signal openSuyuSettings
 
@@ -280,6 +281,21 @@ FocusScope {
                     onActivate: {
                         focus = true;
                         root.openTeknoParrotSettings();
+                    }
+                    onFocusChanged: container.onFocus(this)
+                    KeyNavigation.down: optWal
+                }
+                SimpleButton {
+                    id: optWal
+                    visible: api.internal.system.run("if [ -d '/usr/bin/windows-arcade-loader' ]; then echo 'true' ; else echo 'false' ; fi ;").includes('true') ? true : false ;
+                    label: qsTr("Windows Arcade Loader") + api.tr
+                    note: qsTr("Change Configuration for WAL emulator for modern arcade systems") + api.tr
+                    //pointer moved in SimpleButton desactived on default
+                    pointerIcon: true
+
+                    onActivate: {
+                        focus = true;
+                        root.openWalSettings();
                     }
                     onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optYuzu

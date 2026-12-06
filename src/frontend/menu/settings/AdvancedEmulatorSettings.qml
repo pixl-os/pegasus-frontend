@@ -50,6 +50,7 @@ FocusScope {
         onOpenSupermodelSettings: root.openScreen("emulatorsetting/supermodelSettings.qml")
         onOpenPpssppSettings: root.openScreen("emulatorsetting/ppssppSettings.qml")
         onOpenTeknoParrotSettings: root.openScreen("emulatorsetting/teknoparrotSettings.qml")
+        onOpenWalSettings: root.openScreen("emulatorsetting/walSettings.qml")
         onOpenYuzuSettings: root.openScreen("emulatorsetting/yuzuSettings.qml")
         onOpenSuyuSettings: root.openScreen("emulatorsetting/suyuSettings.qml")
     }

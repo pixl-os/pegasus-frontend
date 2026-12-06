@@ -188,5 +188,7 @@
         <file>menu/settings/common/GlossyFocusCard.qml</file>
         <file>menu/settings/common/ClassicUnderline.qml</file>
         <file>menu/settings/common/FocusStyleLoader.qml</file>
+        <file>menu/settings/emulatorsetting/walSettings.qml</file>
+        <file>menu/settings/emulatorsetting/WalMain.qml</file>
     </qresource>
 </RCC>
