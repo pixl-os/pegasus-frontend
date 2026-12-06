@@ -36,6 +36,52 @@ FocusScope {
         (system ? system.name + " > Windows Arcade Loader" :
          qsTr("Advanced emulators settings > Windows Arcade Loader") + api.tr)
 
+    property string dumpDir: ""
+    property var foundExes: [] // [{ size, relPath, fullPath }]
+    property bool isScanningExes: false
+    //Your findExesAsyncLike function stays here
+    function findExesAsyncLike() {
+        if (!dumpDir || isScanningExes) return;
+        isScanningExes = true;
+
+        var baseDir = dumpDir.replace(/\/+$/, "");
+        var scanCmd =
+            "if [ -d \"" + baseDir + "\" ]; then " +
+            "find \"" + baseDir + "\" -maxdepth 3 -type f -iname \"*.exe\" " +
+            "! -iname \"*redist*\" ! -iname \"*vcredist*\" ! -iname \"*directx*\" ! -iname \"*dxsetup*\" " +
+            "-printf \"%s|%P\\n\" 2>/dev/null; " +
+            "fi";
+
+        var scanOut = api.internal.system.run(scanCmd);
+        var list = [];
+
+        if (scanOut && scanOut.trim() !== "") {
+            var lines = scanOut.trim().split(/\r?\n/);
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].trim();
+                if (!line) continue;
+                var pipeIdx = line.indexOf("|");
+                if (pipeIdx === -1) continue;
+
+                var sz = parseInt(line.slice(0, pipeIdx), 10);
+                var rel = line.slice(pipeIdx + 1).replace(/\\/g, "/").replace(/^\/+/, "");
+                if (!isNaN(sz) && rel) {
+                    var item = {
+                        size: sz,
+                        relPath: rel,
+                        fullPath: baseDir + "/" + rel
+                    };
+                    list.push(item);
+                    console.log("  -> [" + (i + 1) + "] " + item.relPath + " (" + item.size + " bytes)");
+                }
+            }
+        }
+
+        foundExes = list;
+        isScanningExes = false;
+        console.log("EXE found:", foundExes.length);
+    }
+
     Keys.onPressed: {
         if (api.keys.isCancel(event) && !event.isAutoRepeat) {
             event.accepted = true;
@@ -198,11 +244,25 @@ FocusScope {
                            "<i>" + qsTr("Executable Path") + "</i>: " + api.tr + "<b>" + exe_path + "</b>" + "<br>" +
                            "<i>" + qsTr("Executable architecture") + "</i>: " + api.tr + "<b>" + exe_arch + "</b>" + "<br>" +
                            walDescription
-                    Component.onCompleted: {
-                        gameInfoTimer.triggeredOnStart = false;
-                        gameInfoTimer.start();
-                    }
+
                     pointerIcon: false
+
+                    Component.onCompleted: {
+                        if(optGameInfo){
+                            if(optGameInfo.game_path !== ""){
+                                dumpDir = optGameInfo.game_path
+                                scanTimer.start()
+                            }
+                        }
+                    }
+
+                    //timer to find .exe to identify the game selected
+                    Timer {
+                        id: scanTimer
+                        interval: 200 // Run the timer after 200 ms
+                        repeat: false
+                        onTriggered: findExesAsyncLike()
+                    }
 
                     //timer to update game information
                     Timer {
@@ -213,22 +273,29 @@ FocusScope {
                         triggeredOnStart: false
                         onTriggered: {
 
-                            //MetaData JSON file format:
-                            // {
-                            //   "game_name": "Battle Fantasia",
-                            //   "game_genre": "Fighting",
-                            //   "icon_name": "BattleFantasia.png",
-                            //   "platform": "Taito Type X2",
-                            //   "release_year": "2007",
-                            //   "nvidia": "OK",
-                            //   "nvidia_issues": null,
-                            //   "amd": "OK",
-                            //   "amd_issues": null,
-                            //   "intel": "NO_INFO",
-                            //   "intel_issues": null,
-                            //   "general_issues": null
-                            // }
-                            var JSONpath = "/usr/bin/wal/Metadata/" + optGameInfo.rom_name + ".json";
+                            //System Profiles YAML file format:
+                            // # BlazBlue Calamity Trigger (Arc System Works, Taito Type X2) - template,
+                            // # override values in userprofiles/typex/blazblue-calamity-trigger.yaml.
+                            // system: typex
+                            // name: BlazBlue Calamity Trigger
+
+                            // # 4 buttons (b1-b4 -> btn1-b4, default mapping).
+                            // env:
+                            //   # BlazBlue patch (CRC 0xf9297ecb, Calamity Trigger only -
+                            //   # Continuum Shift is the generic build and needs no patches): returns true.
+                            //   WAL_PATCHES: "0xECFD0:B801000000C3"
+                            //   # The game wants 1280x768 fullscreen, not a mode Wine emulates: use 1280x800
+                            //   # (16:10, scaled to the screen by Wine's fullscreen hack).
+                            //   WAL_D3D9_FULLSCREEN_SIZE: 1280x800
+
+                            // # Control names (the GUI's mapping rows).
+                            // controls:
+                            //   b1: A
+                            //   b2: B
+                            //   b3: C
+                            //   b4: D
+
+                            var JSONpath = "/usr/bin/windows-arcade-loader/systemprofiles/" + optGameInfo.rom_name + ".yaml";
                             const fileContent = api.internal.system.run("cat \"" + JSONpath + "\"");
                             const walData = JSON.parse(fileContent);
                             optGameInfo.game_genre = walData.game_genre
@@ -271,29 +338,29 @@ FocusScope {
 
                         visible: true
 
-                        Image {
-                            id: walGameLogo
-                            asynchronous: true
-                            height: parent.height
-                            width: parent.width
-                            source: {
-                                if(game){
-                                    var path = game.files.get(0).path;
-                                    var words = path.split('/')
-                                    //add management of "-" to manage several versions of the same game in the same system
-                                    //examples naming in this case:
-                                    //DO6.tp or DO6-1.tp or DO6-proto.tp or DO6-v25.1.tp
-                                    var romname = words[words.length-1].split('.')[0].split('-')[0];
-                                    return "file:///usr/bin/wal/Icons/" + romname + ".png";
-                                }
-                                else return "";
-                            }
+                        // Image {
+                        //     id: walGameLogo
+                        //     asynchronous: true
+                        //     height: parent.height
+                        //     width: parent.width
+                        //     source: {
+                        //         if(game){
+                        //             var path = game.files.get(0).path;
+                        //             var words = path.split('/')
+                        //             //add management of "-" to manage several versions of the same game in the same system
+                        //             //examples naming in this case:
+                        //             //DO6.tp or DO6-1.tp or DO6-proto.tp or DO6-v25.1.tp
+                        //             var romname = words[words.length-1].split('.')[0].split('-')[0];
+                        //             return "file:///usr/bin/wal/Icons/" + romname + ".png";
+                        //         }
+                        //         else return "";
+                        //     }
 
-                            // Centering is still fine, it will center the "natural" sized image
-                            fillMode: Image.PreserveAspectFit
-                            smooth: true
-                            visible: true
-                        }
+                        //     // Centering is still fine, it will center the "natural" sized image
+                        //     fillMode: Image.PreserveAspectFit
+                        //     smooth: true
+                        //     visible: true
+                        // }
                     }
                 }
 
