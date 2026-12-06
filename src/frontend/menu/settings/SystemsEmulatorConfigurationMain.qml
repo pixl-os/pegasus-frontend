@@ -239,6 +239,32 @@ FocusScope {
                         }
                     }
 
+                    //timer to load wal exe index
+                    Timer {
+                        id: walExeTimer
+                        interval: 200
+                        repeat: false
+                        onTriggered: {
+                            console.log("walExeTimer launched");
+
+                            var entries = loadWalIndex();
+                            console.log("Total parsed entries  :", entries.length);
+                            var maxLog = Math.min(entries.length, 10);
+
+                            for (var i = 0; i < maxLog; i++) {
+                                var e = entries[i];
+                                var markerInfo = e.marker ? (" | marker: " + e.marker + (e.marker_size ? " (" + e.marker_size + ")" : "")) : "";
+                                console.log(
+                                    "[" + (i + 1) + "] game=" + e.game +
+                                    " | exe=" + e.exe +
+                                    " | size=" + e.size +
+                                    " | md5=" + e.md5 +
+                                    markerInfo
+                                );
+                            }
+                        }
+                    }
+
                     Rectangle {
                         height: parent.height
                         color: "transparent"
@@ -744,6 +770,7 @@ FocusScope {
                                         break;
                                       case 'wal':
                                           hasOverlaySupport = true;
+                                          walExeTimer.start()
                                         break;
                                       default:
                                           hasOverlaySupport = false;

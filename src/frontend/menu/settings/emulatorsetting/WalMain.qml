@@ -261,7 +261,19 @@ FocusScope {
                         id: scanTimer
                         interval: 200 // Run the timer after 200 ms
                         repeat: false
-                        onTriggered: findExesAsyncLike()
+                        onTriggered: {
+                            findExesAsyncLike()
+                            isScanningExes = false;
+                            var entries = loadWalIndex();
+                            var matched = matchWalGameByRelPath(dumpDir, foundExes, entries)
+                            if (matched) {
+                                console.log("WAL match -> game:", matched.game, "| exe:", matched.exeRelPath);
+                                optGameInfo.walGameId = matched.game;
+                                optGameInfo.walExePath = matched.exeFullPath;
+                            } else {
+                                console.log("WAL match -> none found");
+                            }
+                        }
                     }
 
                     //timer to update game information
