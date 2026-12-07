@@ -45,14 +45,25 @@ FocusScope {
         isScanningExes = true;
 
         var baseDir = dumpDir.replace(/\/+$/, "");
+
+        // initial depreacted method not fully compatible with pixL
+        // var scanCmd =
+        //     "if [ -d \"" + baseDir + "\" ]; then " +
+        //     "find \"" + baseDir + "\" -maxdepth 3 -type f -iname \"*.exe\" " +
+        //     "! -iname \"*redist*\" ! -iname \"*vcredist*\" ! -iname \"*directx*\" ! -iname \"*dxsetup*\" " +
+        //     "-printf \"%s|%P\\n\" 2>/dev/null; " +
+        //     "fi";
+
+        // Portable command for both GNU/Ubuntu and BusyBox/pixL using POSIX find -exec ... {} + and wc -c
         var scanCmd =
             "if [ -d \"" + baseDir + "\" ]; then " +
             "find \"" + baseDir + "\" -maxdepth 3 -type f -iname \"*.exe\" " +
             "! -iname \"*redist*\" ! -iname \"*vcredist*\" ! -iname \"*directx*\" ! -iname \"*dxsetup*\" " +
-            "-printf \"%s|%P\\n\" 2>/dev/null; " +
+            "-exec sh -c 'base=\"$1\"; shift; for f do sz=$(wc -c < \"$f\" 2>/dev/null); rel=${f#\"$base\"/}; printf \"%s|%s\\n\" \"$sz\" \"$rel\"; done' _ \"" + baseDir + "\" {} + 2>/dev/null; " +
             "fi";
-
+        //console.log("scanCmd : " + scanCmd)
         var scanOut = api.internal.system.run(scanCmd);
+        //console.log("scanCmd : " + scanOut)
         var list = [];
 
         if (scanOut && scanOut.trim() !== "") {
@@ -335,8 +346,9 @@ FocusScope {
                             //optGameInfo.exe_path = optGameInfo.exe_path.replace(/\\/g, "/");
                             //check if missing or not
                             if(api.internal.system.run("test -f \"" + optGameInfo.game_path + "/" + optGameInfo.exe_path + "\" && echo \"true\" | tr -d '\\n' | tr -d '\\r'") === "true"){
-                                //console.log("sh /recalbox/scripts/pixl-arch-exe.sh \"" + optGameInfo.game_path + "/" + optGameInfo.exe_path + "\" | tr -d '\\n' | tr -d '\\r'");
-                                optGameInfo.exe_arch = api.internal.system.run("sh /recalbox/scripts/pixl-arch-exe.sh \"" + optGameInfo.game_path + "/" + optGameInfo.exe_path + "\" | tr -d '\\n' | tr -d '\\r'");
+                                var checkArchCmd = "sh /recalbox/scripts/pixl-arch-exe.sh \"" + optGameInfo.game_path + "/" + optGameInfo.exe_path + "\" | tr -d '\\n' | tr -d '\\r'";
+                                //console.log("checkArchCmd : " + checkArchCmd)
+                                optGameInfo.exe_arch = api.internal.system.run(checkArchCmd);
                                 optGameInfo.exe_path = optGameInfo.exe_path + "<font color='#2ECC71'> (" + qsTr("Found") + api.tr + ")" + "</font>";
                             }
                             else{
