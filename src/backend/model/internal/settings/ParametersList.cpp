@@ -527,8 +527,8 @@ QStringList GetParametersList(QString Parameter)
             //saveQStringListToGlobalMap(ListOfValue,"ListOfValue.protonbottle");
         }
 
-        //filter to return only for bottle linked to selected emulator
-        QString emulator = Parameter.section('.', 0, 0);
+        //the "base" prefix is common to all emulators now (because we ahve also layers by emulator ;-)
+        QString emulator = "all";
 
         // Filter orginal list
         ListOfInternalValue = ListOfInternalValue.filter("." + emulator +  "_", Qt::CaseInsensitive);
@@ -651,14 +651,13 @@ QStringList GetParametersList(QString Parameter)
             //saveQStringListToGlobalMap(ListOfValue,"ListOfValue.winebottle");
         }
 
-        //filter to return only for bottle linked to selected emulator
-        QString emulator = Parameter.section('.', 0, 0);
+        //the "base" prefix is common to all emulators now (because we ahve also layers by emulator ;-)
+        QString emulator = "all";
 
         // Filter orginal list
         ListOfInternalValue = ListOfInternalValue.filter("." + emulator +  "_", Qt::CaseInsensitive);
         ListOfValue = ListOfValue.filter(emulator +  "_", Qt::CaseInsensitive);
-        //depreacated (remove emulator for the moment to reduce size of display)
-        //ListOfValue.replaceInStrings(emulator +  "_", "(" + emulator + ") ");
+        //remove "emulator" to reduce size of display)
         ListOfValue.replaceInStrings(emulator +  "_", "");
 
         // add auto in list to let default value from configgen if needed
