@@ -570,7 +570,7 @@ QStringList GetParametersList(QString Parameter)
         QDirIterator it(targetPath, nameFilters, QDir::Dirs | QDir::NoDotAndDotDot);
         while (it.hasNext()) {
             QString dir = it.next();
-            //it should contain /bin directory if it is a valid wine installed in pixL
+            //it should contain proton file if it is a valid proton installed in pixL
             QString fullpath = dir + "/proton";
             QString protonname = "";
             //Log::debug(LOGMSG("File to find in Subdir : '%1'").arg(fullpath));
@@ -690,26 +690,25 @@ QStringList GetParametersList(QString Parameter)
         QStringList nameFilters;
         nameFilters << "wine-*" << "lutris-*"; // The wildcard '*' will match any characters after "wine-"
         // Changed flag: removed QDirIterator::Subdirectories
-        QDirIterator it(targetPath, nameFilters, QDir::Dirs | QDir::NoDotAndDotDot);
+        QDirIterator it(
+            targetPath,
+            nameFilters,
+            QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks
+            );
         while (it.hasNext()) {
             QString dir = it.next();
+            QFileInfo info(dir);
+
+            // Double check depending of file system to ignore symlinks
+            if (info.isSymLink()) {
+                continue;
+            }
+
             //it should contain /bin directory if it is a valid wine installed in pixL
             QString relativedir = dir + "/bin";
             //Log::debug(LOGMSG("Directory found in Subdir : '%1'").arg(relativedir));
             QString fulldir;
             QString winename;
-
-            //depreacated / stop to add version in deplayed name now
-            /*
-            QString wineversion = "";
-            //check if wineserver exists to get version (using wineserver --version command)
-            QString Command = relativedir + "/wineserver";
-            QStringList Arguments = {"--version"};
-            if (QFile::exists(Command)){
-                wineversion = GetCommandOutputQtBlocking(Command, Arguments, true, true);
-                //to keep version as "9.22", "8.0", etc...
-                wineversion = wineversion.toLower().replace("wine","").trimmed();
-            }*/
 
             //check if wine exists to get archi (checking binary now)
             bool wineIs32Bit = false;
@@ -721,16 +720,11 @@ QStringList GetParametersList(QString Parameter)
                 } else if (arch == BinaryArch::Elf32) {
                     wineIs32Bit = true;
                 }
-                fulldir = relativedir + "/wine";
                 winename = relativedir;
                 winename = winename.replace("/usr/wine/","");
                 winename = winename.replace("/bin","");
                 // use name of directory from /usr/win for recalbox.conf
                 ListOfInternalValue.append(fulldir);
-                // remove file extension on menu
-                //depreacated / stop to add version in deplayed name now
-                /*if(wineIs32Bit) ListOfValue.append(winename + " "  + wineversion + " (32 bit)");
-                else ListOfValue.append(winename + " "  + wineversion + " (64 bit)");*/
                 if(wineIs32Bit) ListOfValue.append(winename + " (32 bit)");
                 else ListOfValue.append(winename + " (64 bit)");
             }
@@ -753,6 +747,60 @@ QStringList GetParametersList(QString Parameter)
                 ListOfInternalValue.append(fulldir);
                 // remove file extension on menu
                 ListOfValue.append(winename + " (64 bit)");
+            }
+        }
+
+        //read also now subdirectories in /usr/proton to list wine available also from proton directory
+        targetPath = "/usr/proton/";
+        nameFilters.clear();
+        nameFilters << "ge-proton*" << "umu-proton*"; // The wildcard '*' will match any characters after "*proton*"
+        // Changed flag: removed QDirIterator::Subdirectories
+        QDirIterator it2(targetPath, nameFilters, QDir::Dirs | QDir::NoDotAndDotDot);
+        while (it2.hasNext()) {
+            QString dir = it2.next();
+            //it should contain /files/bin directory if it is a valid proton wine installed in pixL
+            QString relativedir = dir + "/files/bin";
+            //Log::debug(LOGMSG("Directory found in Subdir : '%1'").arg(relativedir));
+            QString fulldir;
+            QString winename;
+
+            //check if wine exists to get archi (checking binary now)
+            bool wineIs32Bit = false;
+            if (QFile::exists(relativedir + "/wine")){
+                fulldir = relativedir + "/wine";
+                BinaryArch arch = checkBinaryArchitecture(fulldir);
+                if (arch == BinaryArch::Elf64) {
+                    wineIs32Bit = false;
+                } else if (arch == BinaryArch::Elf32) {
+                    wineIs32Bit = true;
+                }
+                winename = relativedir;
+                winename = winename.replace("/usr/proton/","");
+                winename = winename.replace("/files/bin","");
+                // use name of directory from /usr/proton for recalbox.conf (symlink will be created at selection  or at launch)
+                ListOfInternalValue.append(fulldir);
+                if(wineIs32Bit) ListOfValue.append("wine-" + winename + " (32 bit)");
+                else ListOfValue.append("wine-" + winename + " (64 bit)");
+            }
+            if (QFile::exists(relativedir + "/wine32")){
+                fulldir = relativedir + "/wine32";
+                winename = relativedir;
+                winename = winename.replace("/usr/proton/","");
+                winename = winename.replace("/files/bin","");
+                // use name of directory from /usr/proton for recalbox.conf (symlink will be created at selection  or at launch)
+                ListOfInternalValue.append(fulldir);
+                // remove file extension on menu
+                ListOfValue.append("wine-" + winename + " (32 bit)");
+            }
+            if (wineIs32Bit && QFile::exists(relativedir + "/wine64")){
+                fulldir = relativedir + "/wine64";
+                winename = relativedir;
+                winename = winename.replace("/usr/proton/","");
+                winename = winename.replace("/files/bin","");
+                // use name of directory from /usr/proton for recalbox.conf (symlink will be created at selection or at launch)
+                ListOfInternalValue.append(fulldir);
+                // remove file extension on menu
+                ListOfValue.append("wine-" + winename + " (64 bit)");
             }
         }
 
