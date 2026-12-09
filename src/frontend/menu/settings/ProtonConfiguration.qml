@@ -49,6 +49,10 @@ FocusScope {
       return text;
     }
 
+    function startsWithDigit(str) {
+            return typeof str === "string" && /^\d/.test(str);
+    }
+
     /**
      * Generates an 8-digit ID based on a CRC32 hash of three values.
      * Mirroring the logic of Python's zlib.crc32(combined) % 100_000_000.
@@ -555,7 +559,10 @@ FocusScope {
                                 optBottleInfo.system_layer_size = optBottleInfo.system_layer_size + qsTr("B") + api.tr;
                             }
                             optBottleInfo.bottle_size = api.internal.system.run("cat \"/tmp/" + optBottleInfo.bottle_name + ".size\"");
-                            optBottleInfo.bottle_size = optBottleInfo.bottle_size + qsTr("B") + api.tr;
+                            if(startsWithDigit(optBottleInfo.bottle_size)) {
+                                optBottleInfo.bottle_size = optBottleInfo.bottle_size + qsTr("B") + api.tr;
+                            }
+                            else optBottleInfo.bottle_size = qsTr("no valid size detected") + api.tr;
                             running = false; //to stop the timer
                         }
                     }

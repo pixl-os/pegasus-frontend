@@ -50,6 +50,10 @@ FocusScope {
       return text;
     }
 
+    function startsWithDigit(str) {
+            return typeof str === "string" && /^\d/.test(str);
+    }
+
     /**
      * Generates an 8-digit ID based on a CRC32 hash of three values.
      * Mirroring the logic of Python's zlib.crc32(combined) % 100_000_000.
@@ -495,7 +499,6 @@ FocusScope {
                                 api.internal.system.runAsync("du -sh \"" + optBottleInfo.game_layer_path + "\" | awk '{print $1}' | tr -d '\\n' | tr -d '\\r' > \"/tmp/" + optBottleInfo.game_layer_name + ".size\"", "thread");
                             }
 
-
                             directorySizeTimer.start();
 
                             console.log("optBottleInfo.bottle_env : '" + optBottleInfo.bottle_env + "'")
@@ -546,11 +549,12 @@ FocusScope {
                                 optBottleInfo.system_layer_size = api.internal.system.run("cat \"/tmp/" + optBottleInfo.system_layer_name + ".size\"");
                                 optBottleInfo.system_layer_size = optBottleInfo.system_layer_size + qsTr("B") + api.tr;
                             }
-                            if(optBottleInfo.bottle_env !==""){
-                                optBottleInfo.bottle_size = api.internal.system.run("cat \"/tmp/" + optBottleInfo.bottle_name + ".size\"");
+                            optBottleInfo.bottle_size = api.internal.system.run("cat \"/tmp/" + optBottleInfo.bottle_name + ".size\"");
+                            if(startsWithDigit(optBottleInfo.bottle_size)) {
                                 optBottleInfo.bottle_size = optBottleInfo.bottle_size + qsTr("B") + api.tr;
-                                running = false; //to stop the timer
                             }
+                            else optBottleInfo.bottle_size = qsTr("no valid size detected") + api.tr;
+                            running = false; //to stop the timer
                         }
                     }
 
