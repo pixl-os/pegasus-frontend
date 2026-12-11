@@ -261,8 +261,14 @@ FocusScope {
                     id: optWineBottle
 
                     //property to manage parameter name
-                    property string parameterName : prefix + ".winebottle"
-
+                    property string parameterName : {
+                        if(optWineCommonPrefixBase.checked == true){
+                            prefix + ".winebottle"
+                        }
+                        else {
+                            prefix + "." + emulator + ".winebottle"
+                        }
+                    }
                     // set focus only on first item
                     focus: true
 
@@ -634,7 +640,7 @@ FocusScope {
                             color: themeColor.textValue
                             font.pixelSize: vpx(30)
                             font.family: globalFonts.ion
-                            text : "\uf2ba  " + qsTr("Remove selected Wine bottle") + api.tr
+                            text : "\uf2ba  " + qsTr("Remove selected Wine bottle (and its layers)") + api.tr
                         }
                     }
                     onActivate: {
@@ -898,7 +904,7 @@ FocusScope {
                         container.onFocus(this)
                     }
                     visible: optWineBottle.internalvalue === "" && devModeActivated ? true : false
-                    KeyNavigation.down: optWinePrefixWithLayers
+                    KeyNavigation.down: optWineCommonPrefixBase
                 }
 
                 //****************************** section to manage wine layer/fixes of this emulator/system/game *******************************
@@ -908,6 +914,21 @@ FocusScope {
                     visible: devModeActivated
                     symbol: "\uf22d"
                     symbolFontFamily: globalFonts.ion
+                }
+                ToggleOption {
+                    id: optWineCommonPrefixBase
+                    label: qsTr("Bottle 'Base' common to all emulators") + api.tr
+                    note: qsTr("To use a common base and limit number of setups, downloads and sizes (adviced)") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter(prefix + ".wine.commonprefixbase", true)
+                    onCheckedChanged: {
+                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".wine.commonprefixbase", true)){
+                            api.internal.recalbox.setBoolParameter(prefix + ".wine.commonprefixbase",checked);
+                        }
+                    }
+                    onFocusChanged: container.onFocus(this)
+                    visible: devModeActivated
+                    KeyNavigation.down: optWinePrefixWithLayers
                 }
                 ToggleOption {
                     id: optWinePrefixWithLayers
@@ -1482,7 +1503,7 @@ FocusScope {
                         height: parent.height
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.horizontalCenter: parent.horizontalCenter
-                        color: parent.focus ? themeColor.underline : themeColor.secondary
+                        color: parent.focus ? "red" : themeColor.secondary
                         opacity : parent.focus ? 1 : 0.3
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -1490,7 +1511,14 @@ FocusScope {
                             color: themeColor.textValue
                             font.pixelSize: vpx(30)
                             font.family: globalFonts.ion
-                            text : "\uf2ba  " + qsTr("Clean All ") + " " + emulator + " " + qsTr("Wine bottle(s)") + api.tr
+                            text : {
+                                if(optWineCommonPrefixBase.checked == false){
+                                    return "\uf2ba  " + qsTr("Clean All") + " " + emulator + " " + qsTr("Wine bottle(s)") + api.tr
+                                }
+                                else{
+                                    return "\uf2ba  " + qsTr("Clean All") + " " + qsTr("Wine bottle(s)") + api.tr
+                                }
+                            }
                         }
                     }
                     onActivate: {
@@ -1807,7 +1835,7 @@ FocusScope {
                     api.internal.system.run("sleep 1.0");
                     api.internal.system.run("rm -rf " + optWineBottle.internalvalue);
                     api.internal.system.run("rm -rf " + optWineBottle.internalvalue + "*_dlls");
-
+                    api.internal.system.run("rm -rf " + optWineBottle.internalvalue + "@*");
                 }
                 else{//for dev testing
                     api.internal.system.run("sleep 1.0");
@@ -1844,10 +1872,14 @@ FocusScope {
                     api.internal.system.run('pkill -9 "/.exe"');
                     api.internal.system.run('pkill -9 wine');
                     api.internal.system.run("sleep 1.0");
-                    api.internal.system.run("rm -r /recalbox/." + emulator + "*wine*");
-                    api.internal.system.run("rm -r /recalbox/." + emulator + "*Wine*");
-                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + emulator + "*wine*");
-                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + emulator + "*Wine*");
+                    var bottleType = "all"
+                    if(optWineCommonPrefixBase.checked == false){
+                            bottleType = emulator;
+                    }
+                    api.internal.system.run("rm -r /recalbox/." + bottleType + "*wine*");
+                    api.internal.system.run("rm -r /recalbox/." + bottleType + "*Wine*");
+                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + bottleType + "*wine*");
+                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + bottleType + "*Wine*");
                 }
                 else{//for simulate and see more the spinner
                     api.internal.system.run("sleep 5");

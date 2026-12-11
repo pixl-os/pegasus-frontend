@@ -527,8 +527,13 @@ QStringList GetParametersList(QString Parameter)
             //saveQStringListToGlobalMap(ListOfValue,"ListOfValue.protonbottle");
         }
 
-        //the "base" prefix is common to all emulators now (because we ahve also layers by emulator ;-)
-        QString emulator = "all";
+        //the "base" prefix is common to all emulators now (because we have also layers by emulator ;-)
+        QString emulator = Parameter.section('.', 0, 0);
+        //but we could decide now to have also an other "base" of wine bottle by emulator (to manage more cases also ;)
+        QString patternForEmulatorBottle = emulator + "." + emulator + ".";
+        if(! Parameter.contains(patternForEmulatorBottle)){
+            emulator = "all";
+        }
 
         // Filter orginal list
         ListOfInternalValue = ListOfInternalValue.filter("." + emulator +  "_", Qt::CaseInsensitive);
@@ -651,8 +656,13 @@ QStringList GetParametersList(QString Parameter)
             //saveQStringListToGlobalMap(ListOfValue,"ListOfValue.winebottle");
         }
 
-        //the "base" prefix is common to all emulators now (because we ahve also layers by emulator ;-)
-        QString emulator = "all";
+        //the "base" prefix is common to all emulators now (because we have also layers by emulator ;-)
+        QString emulator = Parameter.section('.', 0, 0);
+        //but we could decide now to have also an other "base" of wine bottle by emulator (to manage more cases also ;)
+        QString patternForEmulatorBottle = emulator + "." + emulator + ".";
+        if(! Parameter.contains(patternForEmulatorBottle)){
+            emulator = "all";
+        }
 
         // Filter orginal list
         ListOfInternalValue = ListOfInternalValue.filter("." + emulator +  "_", Qt::CaseInsensitive);
