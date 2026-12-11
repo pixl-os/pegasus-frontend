@@ -647,7 +647,7 @@ FocusScope {
                             color: themeColor.textValue
                             font.pixelSize: vpx(30)
                             font.family: globalFonts.ion
-                            text : "\uf2ba  " + qsTr("Remove selected Wine bottle (and its layers)") + api.tr
+                            text : "\uf4c5  " + qsTr("Remove selected Wine bottle (and its layers)") + api.tr
                         }
                     }
                     onActivate: {
@@ -1525,10 +1525,10 @@ FocusScope {
                             font.family: globalFonts.ion
                             text : {
                                 if(optProtonCommonPrefixBase.checked == false){
-                                    return "\uf2ba  " + qsTr("Clean All") + " " + emulator + " " + qsTr("Proton bottle(s)") + api.tr
+                                    return "\uf4c5  " + qsTr("Clean All") + " " + emulator + " " + qsTr("Proton bottle(s)") + api.tr
                                 }
                                 else{
-                                    return "\uf2ba  " + qsTr("Clean All") + " " + qsTr("Proton bottle(s)") + api.tr
+                                    return "\uf4c5  " + qsTr("Clean All") + " " + qsTr("Proton bottle(s)") + api.tr
                                 }
                             }
                         }
