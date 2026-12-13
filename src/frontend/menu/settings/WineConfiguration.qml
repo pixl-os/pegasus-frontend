@@ -989,7 +989,7 @@ FocusScope {
                     }
                     onFocusChanged: container.onFocus(this)
                     visible: devModeActivated
-                    KeyNavigation.down: optWineSoftRenderer
+                    KeyNavigation.down: optWineRenderer
                 }
 
                 //****************************** section to manage wine version of this emulator *****************************************
@@ -998,20 +998,6 @@ FocusScope {
                     first: true
                     symbol: "\uf2dd"
                     symbolFontFamily: globalFonts.ion
-                }
-                ToggleOption {
-                    id: optWineSoftRenderer
-                    label: qsTr("Wine Software renderer") + api.tr
-                    note: qsTr("Enable software renderer for wine") + api.tr
-
-                    checked: api.internal.recalbox.getBoolParameter(prefix + ".winesoftrenderer")
-                    onCheckedChanged: {
-                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".winesoftrenderer",false)){
-                            api.internal.recalbox.setBoolParameter(prefix + ".winesoftrenderer",checked);
-                        }
-                    }
-                    onFocusChanged: container.onFocus(this)
-                    KeyNavigation.down: optWineRenderer
                 }
                 MultivalueOption {
                     id: optWineRenderer
@@ -1061,7 +1047,23 @@ FocusScope {
                         }
                         container.onFocus(this)
                     }
-                    visible: !optWineSoftRenderer.checked
+                    KeyNavigation.down: optWineSoftRenderer
+                }
+                ToggleOption {
+                    id: optWineSoftRenderer
+                    label: qsTr("Wine Software renderer") + api.tr
+                    note: qsTr("Enable software renderer for wine") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter(prefix + ".winesoftrenderer")
+                    onCheckedChanged: {
+                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".winesoftrenderer",false)){
+                            api.internal.recalbox.setBoolParameter(prefix + ".winesoftrenderer",checked);
+                        }
+                    }
+
+                    visible: devModeActivated && (optWineRenderer.value !== "" ? true : false)
+
+                    onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optWineDxvkVersion
                 }
                 MultivalueOption {
