@@ -481,6 +481,7 @@ FocusScope {
                             optBottleInfo.renderer_env = api.internal.system.run("xargs -n 8 < " + optBottleInfo.renderer_layer_path + "/winetricks.log | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
                             optBottleInfo.system_env = api.internal.system.run("xargs -n 8 < " + optBottleInfo.system_layer_path + "/winetricks.log | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
                             optBottleInfo.emulator_env = api.internal.system.run("xargs -n 8 < " + optBottleInfo.emulator_layer_path + "/winetricks.log | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
+                            optBottleInfo.emulator_env = optBottleInfo.emulator_env + " " + api.internal.system.run("xargs -n 8 < " + optBottleInfo.emulator_layer_path + "/.wal-tricks | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
                             optBottleInfo.game_env = api.internal.system.run("xargs -n 8 < " + optBottleInfo.game_layer_path + "/winetricks.log | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
 
                             //remove "env" info from lower layers and prepare size
