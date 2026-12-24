@@ -258,6 +258,22 @@ All notable changes to this project will be documented in this file (focus on ch
 			- restart asychronously service from pegasus to unlink process
 			- fix to have the crossair/whiteborder easily displayed
 			- refactor to activate crosshairs and sinden borders on moves or clicks
+	- introduction of windows arcade loader advance emulator settings:
+		- introduce first menu
+		- void timer loading when we check if component exists for menu
+		- add finding of .exe file(s) and its size to identify game
+		- reuse parameterlists from teknoparrot for wal
+		- add wal exe index, exe finding and matching
+		- add display of info from exe indexes
+		- add size and md5 hash as info of this game in menu
+		- update "find" of .exe file to be compatible pixL and ubuntu dev env
+		- to use now common prefix "base" for all emulators
+		- add wine engine from proton installation also
+		- improve display of size for "base" prefix
+		- manage any "common" or "emulator" prefix base cases
+		- change icon in case of removing/deletion of bottles/prefixes/layers
+		- add check of wal tricks also
+		- change "auto" mode for wine renderer, to let emulator manage graphical layer in this case now
 
 ## [pixL-master] - 2025-05-16 - v0.1.11
 - Fixes:
