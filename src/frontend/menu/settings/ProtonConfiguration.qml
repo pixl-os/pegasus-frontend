@@ -49,6 +49,10 @@ FocusScope {
       return text;
     }
 
+    function startsWithDigit(str) {
+            return typeof str === "string" && /^\d/.test(str);
+    }
+
     /**
      * Generates an 8-digit ID based on a CRC32 hash of three values.
      * Mirroring the logic of Python's zlib.crc32(combined) % 100_000_000.
@@ -256,8 +260,14 @@ FocusScope {
                     id: optProtonBottle
 
                     //property to manage parameter name
-                    property string parameterName : prefix + ".protonbottle"
-
+                    property string parameterName : {
+                        if(optProtonCommonPrefixBase.checked == true){
+                            prefix + ".protonbottle"
+                        }
+                        else {
+                            prefix + "." + emulator + ".protonbottle"
+                        }
+                    }
                     // set focus only on first item
                     focus: true
 
@@ -555,7 +565,10 @@ FocusScope {
                                 optBottleInfo.system_layer_size = optBottleInfo.system_layer_size + qsTr("B") + api.tr;
                             }
                             optBottleInfo.bottle_size = api.internal.system.run("cat \"/tmp/" + optBottleInfo.bottle_name + ".size\"");
-                            optBottleInfo.bottle_size = optBottleInfo.bottle_size + qsTr("B") + api.tr;
+                            if(startsWithDigit(optBottleInfo.bottle_size)) {
+                                optBottleInfo.bottle_size = optBottleInfo.bottle_size + qsTr("B") + api.tr;
+                            }
+                            else optBottleInfo.bottle_size = qsTr("no valid size detected") + api.tr;
                             running = false; //to stop the timer
                         }
                     }
@@ -634,7 +647,7 @@ FocusScope {
                             color: themeColor.textValue
                             font.pixelSize: vpx(30)
                             font.family: globalFonts.ion
-                            text : "\uf2ba  " + qsTr("Remove selected Wine bottle") + api.tr
+                            text : "\uf4c5  " + qsTr("Remove selected Wine bottle (and its layers)") + api.tr
                         }
                     }
                     onActivate: {
@@ -903,7 +916,7 @@ FocusScope {
                         container.onFocus(this)
                     }
                     visible: optProtonBottle.internalvalue === "" && devModeActivated ? true : false
-                    KeyNavigation.down: optProtonSoftRenderer
+                    KeyNavigation.down: optProtonCommonPrefixBase
                 }*/
                 //****************************** section to manage Wine layer/fixes of this emulator/system/game *******************************
                 SectionTitle {
@@ -912,6 +925,21 @@ FocusScope {
                     visible: devModeActivated
                     symbol: "\uf22d"
                     symbolFontFamily: globalFonts.ion
+                }
+                ToggleOption {
+                    id: optProtonCommonPrefixBase
+                    label: qsTr("Bottle 'Base' common to all emulators") + api.tr
+                    note: qsTr("To use a common base and limit number of setups, downloads and sizes (adviced)") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter(prefix + ".proton.commonprefixbase", true)
+                    onCheckedChanged: {
+                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".proton.commonprefixbase", true)){
+                            api.internal.recalbox.setBoolParameter(prefix + ".proton.commonprefixbase",checked);
+                        }
+                    }
+                    onFocusChanged: container.onFocus(this)
+                    visible: devModeActivated
+                    KeyNavigation.down: optProtonPrefixWithLayers
                 }
                 ToggleOption {
                     id: optProtonPrefixWithLayers
@@ -1487,7 +1515,7 @@ FocusScope {
                         height: parent.height
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.horizontalCenter: parent.horizontalCenter
-                        color: parent.focus ? themeColor.underline : themeColor.secondary
+                        color: parent.focus ? "red" : themeColor.secondary
                         opacity : parent.focus ? 1 : 0.3
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -1495,7 +1523,14 @@ FocusScope {
                             color: themeColor.textValue
                             font.pixelSize: vpx(30)
                             font.family: globalFonts.ion
-                            text : "\uf2ba  " + qsTr("Clean All ") + " " + emulator + " " + qsTr("Proton bottle(s)") + api.tr
+                            text : {
+                                if(optProtonCommonPrefixBase.checked == false){
+                                    return "\uf4c5  " + qsTr("Clean All") + " " + emulator + " " + qsTr("Proton bottle(s)") + api.tr
+                                }
+                                else{
+                                    return "\uf4c5  " + qsTr("Clean All") + " " + qsTr("Proton bottle(s)") + api.tr
+                                }
+                            }
                         }
                     }
                     onActivate: {
@@ -1808,7 +1843,7 @@ FocusScope {
                     api.internal.system.run('pkill -9 wine');
                     api.internal.system.run("sleep 1.0");
                     api.internal.system.run("rm -rf " + optProtonBottle.internalvalue);
-
+                    api.internal.system.run("rm -rf " + optProtonBottle.internalvalue + "@*");
                 }
                 else{//for dev testing
                     api.internal.system.run("sleep 1.0");
@@ -1843,10 +1878,14 @@ FocusScope {
                     api.internal.system.run('pkill -9 "/.exe"');
                     api.internal.system.run('pkill -9 wine');
                     api.internal.system.run("sleep 1.0");
-                    api.internal.system.run("rm -r /recalbox/." + emulator + "*proton*");
-                    api.internal.system.run("rm -r /recalbox/." + emulator + "*Proton*");
-                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + emulator + "*proton*");
-                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + emulator + "*Proton*");
+                    var bottleType = "all"
+                    if(optProtonCommonPrefixBase.checked == false){
+                            bottleType = emulator;
+                    }
+                    api.internal.system.run("rm -r /recalbox/." + bottleType + "*proton*");
+                    api.internal.system.run("rm -r /recalbox/." + bottleType + "*Proton*");
+                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + bottleType + "*proton*");
+                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + bottleType + "*Proton*");
                 }
                 else{//for simulate and see more the spinner
                     api.internal.system.run("sleep 5");

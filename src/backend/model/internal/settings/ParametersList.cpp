@@ -527,8 +527,13 @@ QStringList GetParametersList(QString Parameter)
             //saveQStringListToGlobalMap(ListOfValue,"ListOfValue.protonbottle");
         }
 
-        //filter to return only for bottle linked to selected emulator
+        //the "base" prefix is common to all emulators now (because we have also layers by emulator ;-)
         QString emulator = Parameter.section('.', 0, 0);
+        //but we could decide now to have also an other "base" of wine bottle by emulator (to manage more cases also ;)
+        QString patternForEmulatorBottle = emulator + "." + emulator + ".";
+        if(! Parameter.contains(patternForEmulatorBottle)){
+            emulator = "all";
+        }
 
         // Filter orginal list
         ListOfInternalValue = ListOfInternalValue.filter("." + emulator +  "_", Qt::CaseInsensitive);
@@ -570,7 +575,7 @@ QStringList GetParametersList(QString Parameter)
         QDirIterator it(targetPath, nameFilters, QDir::Dirs | QDir::NoDotAndDotDot);
         while (it.hasNext()) {
             QString dir = it.next();
-            //it should contain /bin directory if it is a valid wine installed in pixL
+            //it should contain proton file if it is a valid proton installed in pixL
             QString fullpath = dir + "/proton";
             QString protonname = "";
             //Log::debug(LOGMSG("File to find in Subdir : '%1'").arg(fullpath));
@@ -651,14 +656,18 @@ QStringList GetParametersList(QString Parameter)
             //saveQStringListToGlobalMap(ListOfValue,"ListOfValue.winebottle");
         }
 
-        //filter to return only for bottle linked to selected emulator
+        //the "base" prefix is common to all emulators now (because we have also layers by emulator ;-)
         QString emulator = Parameter.section('.', 0, 0);
+        //but we could decide now to have also an other "base" of wine bottle by emulator (to manage more cases also ;)
+        QString patternForEmulatorBottle = emulator + "." + emulator + ".";
+        if(! Parameter.contains(patternForEmulatorBottle)){
+            emulator = "all";
+        }
 
         // Filter orginal list
         ListOfInternalValue = ListOfInternalValue.filter("." + emulator +  "_", Qt::CaseInsensitive);
         ListOfValue = ListOfValue.filter(emulator +  "_", Qt::CaseInsensitive);
-        //depreacated (remove emulator for the moment to reduce size of display)
-        //ListOfValue.replaceInStrings(emulator +  "_", "(" + emulator + ") ");
+        //remove "emulator" to reduce size of display)
         ListOfValue.replaceInStrings(emulator +  "_", "");
 
         // add auto in list to let default value from configgen if needed
@@ -691,26 +700,25 @@ QStringList GetParametersList(QString Parameter)
         QStringList nameFilters;
         nameFilters << "wine-*" << "lutris-*"; // The wildcard '*' will match any characters after "wine-"
         // Changed flag: removed QDirIterator::Subdirectories
-        QDirIterator it(targetPath, nameFilters, QDir::Dirs | QDir::NoDotAndDotDot);
+        QDirIterator it(
+            targetPath,
+            nameFilters,
+            QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks
+            );
         while (it.hasNext()) {
             QString dir = it.next();
+            QFileInfo info(dir);
+
+            // Double check depending of file system to ignore symlinks
+            if (info.isSymLink()) {
+                continue;
+            }
+
             //it should contain /bin directory if it is a valid wine installed in pixL
             QString relativedir = dir + "/bin";
             //Log::debug(LOGMSG("Directory found in Subdir : '%1'").arg(relativedir));
             QString fulldir;
             QString winename;
-
-            //depreacated / stop to add version in deplayed name now
-            /*
-            QString wineversion = "";
-            //check if wineserver exists to get version (using wineserver --version command)
-            QString Command = relativedir + "/wineserver";
-            QStringList Arguments = {"--version"};
-            if (QFile::exists(Command)){
-                wineversion = GetCommandOutputQtBlocking(Command, Arguments, true, true);
-                //to keep version as "9.22", "8.0", etc...
-                wineversion = wineversion.toLower().replace("wine","").trimmed();
-            }*/
 
             //check if wine exists to get archi (checking binary now)
             bool wineIs32Bit = false;
@@ -722,16 +730,11 @@ QStringList GetParametersList(QString Parameter)
                 } else if (arch == BinaryArch::Elf32) {
                     wineIs32Bit = true;
                 }
-                fulldir = relativedir + "/wine";
                 winename = relativedir;
                 winename = winename.replace("/usr/wine/","");
                 winename = winename.replace("/bin","");
                 // use name of directory from /usr/win for recalbox.conf
                 ListOfInternalValue.append(fulldir);
-                // remove file extension on menu
-                //depreacated / stop to add version in deplayed name now
-                /*if(wineIs32Bit) ListOfValue.append(winename + " "  + wineversion + " (32 bit)");
-                else ListOfValue.append(winename + " "  + wineversion + " (64 bit)");*/
                 if(wineIs32Bit) ListOfValue.append(winename + " (32 bit)");
                 else ListOfValue.append(winename + " (64 bit)");
             }
@@ -754,6 +757,60 @@ QStringList GetParametersList(QString Parameter)
                 ListOfInternalValue.append(fulldir);
                 // remove file extension on menu
                 ListOfValue.append(winename + " (64 bit)");
+            }
+        }
+
+        //read also now subdirectories in /usr/proton to list wine available also from proton directory
+        targetPath = "/usr/proton/";
+        nameFilters.clear();
+        nameFilters << "ge-proton*" << "umu-proton*"; // The wildcard '*' will match any characters after "*proton*"
+        // Changed flag: removed QDirIterator::Subdirectories
+        QDirIterator it2(targetPath, nameFilters, QDir::Dirs | QDir::NoDotAndDotDot);
+        while (it2.hasNext()) {
+            QString dir = it2.next();
+            //it should contain /files/bin directory if it is a valid proton wine installed in pixL
+            QString relativedir = dir + "/files/bin";
+            //Log::debug(LOGMSG("Directory found in Subdir : '%1'").arg(relativedir));
+            QString fulldir;
+            QString winename;
+
+            //check if wine exists to get archi (checking binary now)
+            bool wineIs32Bit = false;
+            if (QFile::exists(relativedir + "/wine")){
+                fulldir = relativedir + "/wine";
+                BinaryArch arch = checkBinaryArchitecture(fulldir);
+                if (arch == BinaryArch::Elf64) {
+                    wineIs32Bit = false;
+                } else if (arch == BinaryArch::Elf32) {
+                    wineIs32Bit = true;
+                }
+                winename = relativedir;
+                winename = winename.replace("/usr/proton/","");
+                winename = winename.replace("/files/bin","");
+                // use name of directory from /usr/proton for recalbox.conf (symlink will be created at selection  or at launch)
+                ListOfInternalValue.append(fulldir);
+                if(wineIs32Bit) ListOfValue.append("wine-" + winename + " (32 bit)");
+                else ListOfValue.append("wine-" + winename + " (64 bit)");
+            }
+            if (QFile::exists(relativedir + "/wine32")){
+                fulldir = relativedir + "/wine32";
+                winename = relativedir;
+                winename = winename.replace("/usr/proton/","");
+                winename = winename.replace("/files/bin","");
+                // use name of directory from /usr/proton for recalbox.conf (symlink will be created at selection  or at launch)
+                ListOfInternalValue.append(fulldir);
+                // remove file extension on menu
+                ListOfValue.append("wine-" + winename + " (32 bit)");
+            }
+            if (wineIs32Bit && QFile::exists(relativedir + "/wine64")){
+                fulldir = relativedir + "/wine64";
+                winename = relativedir;
+                winename = winename.replace("/usr/proton/","");
+                winename = winename.replace("/files/bin","");
+                // use name of directory from /usr/proton for recalbox.conf (symlink will be created at selection or at launch)
+                ListOfInternalValue.append(fulldir);
+                // remove file extension on menu
+                ListOfValue.append("wine-" + winename + " (64 bit)");
             }
         }
 
@@ -1033,20 +1090,20 @@ QStringList GetParametersList(QString Parameter)
                             << "+seh";
         return ListOfValue;
     }
-    //******************************************** For teknoparrot***************************************************
-    else if (Parameter == "teknoparrot.windowed")
+    //******************************************** For teknoparrot/windows-arcade-loader**************************************************
+    else if (Parameter.endsWith(".windowed"))
     {
         ListOfValue << QObject::tr("Auto") << QObject::tr("Yes") << QObject::tr("No");
         ListOfInternalValue << "auto" << "yes" << "no";
     }
-    else if (Parameter == "teknoparrot.versus.controller.mapping")
+    else if (Parameter.endsWith(".versus.controller.mapping"))
     {
         ListOfValue << QObject::tr("From yaml file mappings") << QObject::tr("For 6 Buttons Gamepad/Panel") << QObject::tr("For 6 Buttons Gamepad/Panel (alternative)") << QObject::tr("For 8 Buttons Gamepad/Panel") << QObject::tr("For 8 Buttons Gamepad/Panel (alternative)");
         ListOfInternalValue << "" << "6buttons" << "6buttons_bis "<< "8buttons" << "8buttons_bis";
         //to display preview of buttons
         ListOfPicture << "../../../assets/x_buttons_panel.png" << "../../../assets/6_buttons_panel.png" << "../../../assets/6_buttons_panel_bis.png" << "../../../assets/8_buttons_panel.png" << "../../../assets/8_buttons_panel_bis.png";
     }
-    else if (Parameter == "teknoparrot.screen.resolution")
+    else if (Parameter.endsWith(".screen.resolution"))
     {
         // # screen resolution
         // # if "auto" is selected, parameter will be empty (we let game manage its resolution)
@@ -1057,7 +1114,7 @@ QStringList GetParametersList(QString Parameter)
         ListOfValue << QObject::tr("Auto") << QObject::tr("720p - HD") << QObject::tr("1080p - Full HD") << QObject::tr("1440p - Quad HD/2K") << QObject::tr("2160p - Ultra HD/4K");
         ListOfInternalValue << "" << "1280x720" << "1920x1080" << "2560x1440" << "3840x2160";
     }
-    else if (Parameter == "teknoparrot.game.resolution")
+    else if (Parameter.endsWith(".game.resolution"))
     {
         //Arcade System   ,Typical Resolution(s),Aspect Ratio,Notable Games
         //Sega RingEdge   ,1280x720 / 1360x768  ,16:9,"Initial D 6/7, Project DIVA Arcade"

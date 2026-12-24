@@ -50,6 +50,10 @@ FocusScope {
       return text;
     }
 
+    function startsWithDigit(str) {
+            return typeof str === "string" && /^\d/.test(str);
+    }
+
     /**
      * Generates an 8-digit ID based on a CRC32 hash of three values.
      * Mirroring the logic of Python's zlib.crc32(combined) % 100_000_000.
@@ -257,8 +261,14 @@ FocusScope {
                     id: optWineBottle
 
                     //property to manage parameter name
-                    property string parameterName : prefix + ".winebottle"
-
+                    property string parameterName : {
+                        if(optWineCommonPrefixBase.checked == true){
+                            prefix + ".winebottle"
+                        }
+                        else {
+                            prefix + "." + emulator + ".winebottle"
+                        }
+                    }
                     // set focus only on first item
                     focus: true
 
@@ -471,6 +481,7 @@ FocusScope {
                             optBottleInfo.renderer_env = api.internal.system.run("xargs -n 8 < " + optBottleInfo.renderer_layer_path + "/winetricks.log | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
                             optBottleInfo.system_env = api.internal.system.run("xargs -n 8 < " + optBottleInfo.system_layer_path + "/winetricks.log | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
                             optBottleInfo.emulator_env = api.internal.system.run("xargs -n 8 < " + optBottleInfo.emulator_layer_path + "/winetricks.log | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
+                            optBottleInfo.emulator_env = optBottleInfo.emulator_env + " " + api.internal.system.run("xargs -n 8 < " + optBottleInfo.emulator_layer_path + "/.wal-tricks | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
                             optBottleInfo.game_env = api.internal.system.run("xargs -n 8 < " + optBottleInfo.game_layer_path + "/winetricks.log | head -n 6 | tr '\\n' ' ' | tr -d '\\r'").trim();
 
                             //remove "env" info from lower layers and prepare size
@@ -494,7 +505,6 @@ FocusScope {
                                 optBottleInfo.game_layer_size = "";
                                 api.internal.system.runAsync("du -sh \"" + optBottleInfo.game_layer_path + "\" | awk '{print $1}' | tr -d '\\n' | tr -d '\\r' > \"/tmp/" + optBottleInfo.game_layer_name + ".size\"", "thread");
                             }
-
 
                             directorySizeTimer.start();
 
@@ -546,11 +556,12 @@ FocusScope {
                                 optBottleInfo.system_layer_size = api.internal.system.run("cat \"/tmp/" + optBottleInfo.system_layer_name + ".size\"");
                                 optBottleInfo.system_layer_size = optBottleInfo.system_layer_size + qsTr("B") + api.tr;
                             }
-                            if(optBottleInfo.bottle_env !==""){
-                                optBottleInfo.bottle_size = api.internal.system.run("cat \"/tmp/" + optBottleInfo.bottle_name + ".size\"");
+                            optBottleInfo.bottle_size = api.internal.system.run("cat \"/tmp/" + optBottleInfo.bottle_name + ".size\"");
+                            if(startsWithDigit(optBottleInfo.bottle_size)) {
                                 optBottleInfo.bottle_size = optBottleInfo.bottle_size + qsTr("B") + api.tr;
-                                running = false; //to stop the timer
                             }
+                            else optBottleInfo.bottle_size = qsTr("no valid size detected") + api.tr;
+                            running = false; //to stop the timer
                         }
                     }
 
@@ -630,7 +641,7 @@ FocusScope {
                             color: themeColor.textValue
                             font.pixelSize: vpx(30)
                             font.family: globalFonts.ion
-                            text : "\uf2ba  " + qsTr("Remove selected Wine bottle") + api.tr
+                            text : "\uf4c5  " + qsTr("Remove selected Wine bottle (and its layers)") + api.tr
                         }
                     }
                     onActivate: {
@@ -894,7 +905,7 @@ FocusScope {
                         container.onFocus(this)
                     }
                     visible: optWineBottle.internalvalue === "" && devModeActivated ? true : false
-                    KeyNavigation.down: optWinePrefixWithLayers
+                    KeyNavigation.down: optWineCommonPrefixBase
                 }
 
                 //****************************** section to manage wine layer/fixes of this emulator/system/game *******************************
@@ -904,6 +915,21 @@ FocusScope {
                     visible: devModeActivated
                     symbol: "\uf22d"
                     symbolFontFamily: globalFonts.ion
+                }
+                ToggleOption {
+                    id: optWineCommonPrefixBase
+                    label: qsTr("Bottle 'Base' common to all emulators") + api.tr
+                    note: qsTr("To use a common base and limit number of setups, downloads and sizes (adviced)") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter(prefix + ".wine.commonprefixbase", true)
+                    onCheckedChanged: {
+                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".wine.commonprefixbase", true)){
+                            api.internal.recalbox.setBoolParameter(prefix + ".wine.commonprefixbase",checked);
+                        }
+                    }
+                    onFocusChanged: container.onFocus(this)
+                    visible: devModeActivated
+                    KeyNavigation.down: optWinePrefixWithLayers
                 }
                 ToggleOption {
                     id: optWinePrefixWithLayers
@@ -963,7 +989,7 @@ FocusScope {
                     }
                     onFocusChanged: container.onFocus(this)
                     visible: devModeActivated
-                    KeyNavigation.down: optWineSoftRenderer
+                    KeyNavigation.down: optWineRenderer
                 }
 
                 //****************************** section to manage wine version of this emulator *****************************************
@@ -972,20 +998,6 @@ FocusScope {
                     first: true
                     symbol: "\uf2dd"
                     symbolFontFamily: globalFonts.ion
-                }
-                ToggleOption {
-                    id: optWineSoftRenderer
-                    label: qsTr("Wine Software renderer") + api.tr
-                    note: qsTr("Enable software renderer for wine") + api.tr
-
-                    checked: api.internal.recalbox.getBoolParameter(prefix + ".winesoftrenderer")
-                    onCheckedChanged: {
-                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".winesoftrenderer",false)){
-                            api.internal.recalbox.setBoolParameter(prefix + ".winesoftrenderer",checked);
-                        }
-                    }
-                    onFocusChanged: container.onFocus(this)
-                    KeyNavigation.down: optWineRenderer
                 }
                 MultivalueOption {
                     id: optWineRenderer
@@ -1035,7 +1047,23 @@ FocusScope {
                         }
                         container.onFocus(this)
                     }
-                    visible: !optWineSoftRenderer.checked
+                    KeyNavigation.down: optWineSoftRenderer
+                }
+                ToggleOption {
+                    id: optWineSoftRenderer
+                    label: qsTr("Wine Software renderer") + api.tr
+                    note: qsTr("Enable software renderer for wine") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter(prefix + ".winesoftrenderer")
+                    onCheckedChanged: {
+                        if(checked !== api.internal.recalbox.getBoolParameter(prefix + ".winesoftrenderer",false)){
+                            api.internal.recalbox.setBoolParameter(prefix + ".winesoftrenderer",checked);
+                        }
+                    }
+
+                    visible: devModeActivated && (optWineRenderer.value !== "" ? true : false)
+
+                    onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optWineDxvkVersion
                 }
                 MultivalueOption {
@@ -1478,7 +1506,7 @@ FocusScope {
                         height: parent.height
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.horizontalCenter: parent.horizontalCenter
-                        color: parent.focus ? themeColor.underline : themeColor.secondary
+                        color: parent.focus ? "red" : themeColor.secondary
                         opacity : parent.focus ? 1 : 0.3
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -1486,7 +1514,14 @@ FocusScope {
                             color: themeColor.textValue
                             font.pixelSize: vpx(30)
                             font.family: globalFonts.ion
-                            text : "\uf2ba  " + qsTr("Clean All ") + " " + emulator + " " + qsTr("Wine bottle(s)") + api.tr
+                            text : {
+                                if(optWineCommonPrefixBase.checked == false){
+                                    return "\uf4c5  " + qsTr("Clean All") + " " + emulator + " " + qsTr("Wine bottle(s)") + api.tr
+                                }
+                                else{
+                                    return "\uf4c5  " + qsTr("Clean All") + " " + qsTr("Wine bottle(s)") + api.tr
+                                }
+                            }
                         }
                     }
                     onActivate: {
@@ -1803,7 +1838,7 @@ FocusScope {
                     api.internal.system.run("sleep 1.0");
                     api.internal.system.run("rm -rf " + optWineBottle.internalvalue);
                     api.internal.system.run("rm -rf " + optWineBottle.internalvalue + "*_dlls");
-
+                    api.internal.system.run("rm -rf " + optWineBottle.internalvalue + "@*");
                 }
                 else{//for dev testing
                     api.internal.system.run("sleep 1.0");
@@ -1840,10 +1875,14 @@ FocusScope {
                     api.internal.system.run('pkill -9 "/.exe"');
                     api.internal.system.run('pkill -9 wine');
                     api.internal.system.run("sleep 1.0");
-                    api.internal.system.run("rm -r /recalbox/." + emulator + "*wine*");
-                    api.internal.system.run("rm -r /recalbox/." + emulator + "*Wine*");
-                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + emulator + "*wine*");
-                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + emulator + "*Wine*");
+                    var bottleType = "all"
+                    if(optWineCommonPrefixBase.checked == false){
+                            bottleType = emulator;
+                    }
+                    api.internal.system.run("rm -r /recalbox/." + bottleType + "*wine*");
+                    api.internal.system.run("rm -r /recalbox/." + bottleType + "*Wine*");
+                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + bottleType + "*wine*");
+                    api.internal.system.run("rm -r /recalbox/share/saves/usersettings/." + bottleType + "*Wine*");
                 }
                 else{//for simulate and see more the spinner
                     api.internal.system.run("sleep 5");
