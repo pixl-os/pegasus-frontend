@@ -770,12 +770,15 @@ QStringList GetParametersList(QString Parameter)
             QString dir = it2.next();
             //it should contain /files/bin directory if it is a valid proton wine installed in pixL
             QString relativedir = dir + "/files/bin";
+            QString relativedir2 = dir + "/files/bin-wow64";
             //Log::debug(LOGMSG("Directory found in Subdir : '%1'").arg(relativedir));
             QString fulldir;
             QString winename;
 
             //check if wine exists to get archi (checking binary now)
             bool wineIs32Bit = false;
+
+            //For /bin
             if (QFile::exists(relativedir + "/wine")){
                 fulldir = relativedir + "/wine";
                 BinaryArch arch = checkBinaryArchitecture(fulldir);
@@ -811,6 +814,24 @@ QStringList GetParametersList(QString Parameter)
                 ListOfInternalValue.append(fulldir);
                 // remove file extension on menu
                 ListOfValue.append("wine-" + winename + " (64 bit)");
+            }
+
+            //for /bin-wow64 cases as in GE proton 10
+            if (QFile::exists(relativedir2 + "/wine")){
+                fulldir = relativedir2 + "/wine";
+                BinaryArch arch = checkBinaryArchitecture(fulldir);
+                if (arch == BinaryArch::Elf64) {
+                    wineIs32Bit = false;
+                } else if (arch == BinaryArch::Elf32) {
+                    wineIs32Bit = true;
+                }
+                winename = relativedir2;
+                winename = winename.replace("/usr/proton/","");
+                winename = winename.replace("/files/bin-wow64","-wow64");
+                // use name of directory from /usr/proton for recalbox.conf (symlink will be created at selection  or at launch)
+                ListOfInternalValue.append(fulldir);
+                if(wineIs32Bit) ListOfValue.append("wine-" + winename + " (WOW 32 bit)"); // it will be strange to ahve that ;-)
+                else ListOfValue.append("wine-" + winename + " (WOW 64 bit)");
             }
         }
 
