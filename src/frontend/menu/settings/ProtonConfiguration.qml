@@ -718,7 +718,7 @@ FocusScope {
                         container.onFocus(this)
                     }
                     visible: optProtonBottle.internalvalue === "" ? true : false
-                    KeyNavigation.down: optProtonPrefixWithLayers
+                    KeyNavigation.down: optProtonCommonPrefixBase
                 }
                 //RFU
                 /*MultivalueOption {
