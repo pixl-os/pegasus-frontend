@@ -265,6 +265,32 @@ FocusScope {
                         }
                     }
 
+                    //timer to load oal exe index
+                    Timer {
+                        id: oalExeTimer
+                        interval: 200
+                        repeat: false
+                        onTriggered: {
+                            console.log("oalExeTimer launched");
+
+                            var entries = loadOalIndex();
+                            console.log("Total parsed entries  :", entries.length);
+                            var maxLog = Math.min(entries.length, 10);
+
+                            for (var i = 0; i < maxLog; i++) {
+                                var e = entries[i];
+                                var markerInfo = e.marker ? (" | marker: " + e.marker + (e.marker_size ? " (" + e.marker_size + ")" : "")) : "";
+                                console.log(
+                                    "[" + (i + 1) + "] game=" + e.game +
+                                    " | exe=" + e.exe +
+                                    " | size=" + e.size +
+                                    " | md5=" + e.md5 +
+                                    markerInfo
+                                );
+                            }
+                        }
+                    }
+
                     Rectangle {
                         height: parent.height
                         color: "transparent"

@@ -24,6 +24,7 @@ FocusScope {
     signal openCemuSettings
     signal openXemuSettings
     signal openSupermodelSettings
+    signal openOalSettings
     signal openPpssppSettings
     signal openTeknoParrotSettings
     signal openWalSettings
@@ -183,6 +184,21 @@ FocusScope {
                         root.openModel2emuSettings();
                     }
                     onFocusChanged: container.onFocus(this)
+                    KeyNavigation.down: optOal
+                }
+                SimpleButton {
+                    id: optOal
+                    visible: api.internal.system.run("if [ -d '/usr/bin/open-arcade-loader' ]; then echo 'true' ; else echo 'false' ; fi ;").includes('true') ? true : false ;
+                    label: qsTr("Open Arcade Loader") + api.tr
+                    note: qsTr("Change Configuration for 'OAL' emulator for modern arcade systems") + api.tr
+                    //pointer moved in SimpleButton desactived on default
+                    pointerIcon: true
+
+                    onActivate: {
+                        focus = true;
+                        root.openOalSettings();
+                    }
+                    onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optPcsx2
                 }
                 SimpleButton {
@@ -289,7 +305,7 @@ FocusScope {
                     id: optWal
                     visible: api.internal.system.run("if [ -d '/usr/bin/windows-arcade-loader' ]; then echo 'true' ; else echo 'false' ; fi ;").includes('true') ? true : false ;
                     label: qsTr("Windows Arcade Loader") + api.tr
-                    note: qsTr("Change Configuration for WAL emulator for modern arcade systems") + api.tr
+                    note: qsTr("Change Configuration for 'WAL' emulator for modern arcade systems") + api.tr
                     //pointer moved in SimpleButton desactived on default
                     pointerIcon: true
 

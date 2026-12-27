@@ -1,6 +1,6 @@
 // Pegasus Frontend
 //
-// Created by BozoTheGeek - 26/05/2025
+// Created by BozoTheGeek - 06/12/2026
 //
 
 import "qrc:/qmlutils" as PegasusUtils

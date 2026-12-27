@@ -48,6 +48,7 @@ FocusScope {
         onOpenCemuSettings: root.openScreen("emulatorsetting/cemuSettings.qml")
         onOpenXemuSettings: root.openScreen("emulatorsetting/xemuSettings.qml")
         onOpenSupermodelSettings: root.openScreen("emulatorsetting/supermodelSettings.qml")
+        onOpenOalSettings: root.openScreen("emulatorsetting/oalSettings.qml")
         onOpenPpssppSettings: root.openScreen("emulatorsetting/ppssppSettings.qml")
         onOpenTeknoParrotSettings: root.openScreen("emulatorsetting/teknoparrotSettings.qml")
         onOpenWalSettings: root.openScreen("emulatorsetting/walSettings.qml")

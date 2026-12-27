@@ -2772,11 +2772,7 @@ Window {
         subdialog.setSource("menu/settings/SystemsEmulatorConfiguration.qml", {"system": collection, "launchedAsDialogBox": true});
         subdialog.focus = true;
     }
-    //***********************************************************END OF GENERIC FUNCTIONS ACCESSIBLE ALSO FOR THEMES****************************************
 
-    //***********************************************************BEGIN OF WAL INDEX MANAGEMENT**************************************************************
-    property var walIndex: []
-    property string walIndexPath: "/usr/bin/windows-arcade-loader/systemprofiles/exe-index.yaml"
     function parseIndexYamlSimple(yamlText) {
 
         const entries = [];
@@ -2817,6 +2813,155 @@ Window {
 
         return entries;
     }
+
+    //***********************************************************END OF GENERIC FUNCTIONS ACCESSIBLE ALSO FOR THEMES****************************************
+
+    //***********************************************************BEGIN OF Open Arcade Loader (OAL) INDEX MANAGEMENT**************************************************************
+    property var oalIndex: []
+    property string oalIndexPath: "/usr/bin/open-arcade-loader/systemprofiles/exe-index.yaml"
+
+    function loadOalIndex() {
+        console.log("loadOalIndex launched");
+        if (oalIndex && oalIndex.length > 0) {
+            return oalIndex;
+        }
+        var raw = api.internal.system.run("cat \"" + oalIndexPath + "\" 2>/dev/null");
+        if (raw && raw.trim() !== "") {
+            oalIndex = parseIndexYamlSimple(raw);
+        }
+        return oalIndex;
+    }
+
+    function matchOalGameByRelPath(baseDir, exeList, indexEntries) {
+        if (!baseDir || !exeList || exeList.length === 0 || !indexEntries || indexEntries.length === 0) {
+            return null;
+        }
+
+        var cleanBase = String(baseDir).replace(/\/+$/, "");
+
+        // Normalize exeList entries into { relPath, fullPath, size } objects
+        var normalizedExes = [];
+        for (var i = 0; i < exeList.length; i++) {
+            var item = exeList[i];
+            var rel = (typeof item === "string") ? item : (item && item.relPath ? item.relPath : "");
+            rel = String(rel).replace(/\\/g, "/").replace(/^\/+/, "");
+            if (!rel) continue;
+
+            // Full path is required on disk to read size and compute MD5
+            var full = cleanBase + "/" + rel;
+            var sz = (typeof item === "object" && item !== null && item.size !== undefined)
+                ? Number(item.size)
+                : parseInt((api.internal.system.run("if [ -f \"" + full + "\" ]; then stat -c%s \"" + full + "\" 2>/dev/null; else echo -1; fi") || "").trim(), 10);
+
+            if (!isNaN(sz) && sz >= 0) {
+                normalizedExes.push({
+                    relPath: rel,
+                    fullPath: full,
+                    size: sz
+                });
+            }
+        }
+
+        if (normalizedExes.length === 0) {
+            return null;
+        }
+
+        // 1. Keep only executables whose size exists in the index
+        var sizeCandidates = [];
+        for (var j = 0; j < normalizedExes.length; j++) {
+            var f = normalizedExes[j];
+            for (var k = 0; k < indexEntries.length; k++) {
+                if (Number(indexEntries[k].size) === f.size) {
+                    sizeCandidates.push(f);
+                    break;
+                }
+            }
+        }
+
+        if (sizeCandidates.length === 0) {
+            return null;
+        }
+
+        // 2. Compute MD5 only for size candidates and match exe + size + md5
+        var matches = []; // [{ file, entry }]
+        for (var c = 0; c < sizeCandidates.length; c++) {
+            var candFile = sizeCandidates[c];
+            var md5Out = api.internal.system.run(
+                "md5sum \"" + candFile.fullPath + "\" 2>/dev/null | awk '{print tolower($1)}'"
+            );
+            var fileMd5 = (md5Out || "").trim().toLowerCase();
+            if (!fileMd5) continue;
+
+            var foundRelLower = candFile.relPath.toLowerCase();
+
+            for (var m = 0; m < indexEntries.length; m++) {
+                var entry = indexEntries[m];
+                if (!entry || !entry.md5) continue;
+
+                var entryExe = String(entry.exe || "").replace(/\\/g, "/").replace(/^\/+/, "").toLowerCase();
+                var exeMatches = !entryExe || foundRelLower === entryExe || foundRelLower.endsWith("/" + entryExe);
+
+                if (Number(entry.size) === candFile.size && String(entry.md5).toLowerCase() === fileMd5 && exeMatches) {
+                    matches.push({ file: candFile, entry: entry });
+                }
+            }
+        }
+
+        if (matches.length === 0) {
+            return null;
+        }
+
+        // 3. Disambiguate clones using `marker` and optional `marker_size`
+        for (var n = 0; n < matches.length; n++) {
+            var candEntry = matches[n].entry;
+            var candMatchFile = matches[n].file;
+
+            if (candEntry.marker) {
+                var markerRel = String(candEntry.marker).replace(/\\/g, "/").replace(/^\/+/, "");
+                var markerFull = cleanBase + "/" + markerRel;
+                var mSizeStr = api.internal.system.run(
+                    "if [ -f \"" + markerFull + "\" ]; then stat -c%s \"" + markerFull + "\" 2>/dev/null; else echo -1; fi"
+                );
+                var mSize = parseInt((mSizeStr || "").trim(), 10);
+
+                var markerOk = (candEntry.marker_size === undefined || candEntry.marker_size === null || candEntry.marker_size === "")
+                    ? (mSize >= 0)
+                    : (mSize === Number(candEntry.marker_size));
+
+                if (markerOk) {
+                    return {
+                        game: candEntry.game,
+                        exeRelPath: candMatchFile.relPath,
+                        exeFullPath: candMatchFile.fullPath,
+                        md5: candEntry.md5,
+                        size: candEntry.size
+                    };
+                }
+            }
+        }
+
+        // 4. Fallback to the first match without a marker
+        var fallback = matches[0];
+        for (var p = 0; p < matches.length; p++) {
+            if (!matches[p].entry.marker) {
+                fallback = matches[p];
+                break;
+            }
+        }
+
+        return {
+            game: fallback.entry.game,
+            exeRelPath: fallback.file.relPath,
+            exeFullPath: fallback.file.fullPath,
+            md5: fallback.entry.md5,
+            size: fallback.entry.size
+        };
+    }
+    //***********************************************************END OF OAL INDEX MANAGEMENT****************************************************************
+
+    //***********************************************************BEGIN OF Windows Arcade Loader (WAL) INDEX MANAGEMENT**************************************************************
+    property var walIndex: []
+    property string walIndexPath: "/usr/bin/windows-arcade-loader/systemprofiles/exe-index.yaml"
 
     function loadWalIndex() {
         console.log("loadWalIndex launched");

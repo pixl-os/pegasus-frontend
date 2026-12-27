@@ -190,5 +190,7 @@
         <file>menu/settings/common/FocusStyleLoader.qml</file>
         <file>menu/settings/emulatorsetting/walSettings.qml</file>
         <file>menu/settings/emulatorsetting/WalMain.qml</file>
+        <file>menu/settings/emulatorsetting/OalMain.qml</file>
+        <file>menu/settings/emulatorsetting/oalSettings.qml</file>
     </qresource>
 </RCC>
