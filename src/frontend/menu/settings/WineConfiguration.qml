@@ -1633,7 +1633,27 @@ FocusScope {
                         container.onFocus(this)
                     }
 
+                    KeyNavigation.down: optWineErrorMessage
+                }
+
+                ToggleOption {
+                    id: optWineErrorMessage
+
+                    //property to manage parameter name
+                    property string parameterName : prefix + ".wineerrormessage"
+
+                    label: qsTr("Wine Error Message display") + api.tr
+                    note: qsTr("Especially display for developer/beta testers to help analysis from error messages") + api.tr
+
+                    checked: api.internal.recalbox.getBoolParameter(parameterName, false)
+                    onCheckedChanged: {
+                        if(checked !== api.internal.recalbox.getBoolParameter(parameterName,false)){
+                            api.internal.recalbox.setBoolParameter(parameterName,checked);
+                        }
+                    }
+                    onFocusChanged: container.onFocus(this)
                     KeyNavigation.down: optWineHUD
+                    visible: devModeActivated
                 }
 
                 MultivalueOption {
