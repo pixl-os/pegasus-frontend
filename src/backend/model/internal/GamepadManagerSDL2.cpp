@@ -819,7 +819,7 @@ GamepadManagerSDL2::GamepadManagerSDL2(QObject* parent)
     , m_sdl_version(linked_sdl_version())
     , m_log_tag(QStringLiteral("GamepadManagerSDL2"))
 {
-    //Log::debug(LOGMSG("GamepadManagerSDL2::GamepadManagerSDL2(QObject* parent"));
+    Log::debug(LOGMSG("GamepadManagerSDL2::GamepadManagerSDL2(QObject* parent"));
     connect(&m_poll_timer, &QTimer::timeout, this, &GamepadManagerSDL2::poll);
 }
 
@@ -855,7 +855,7 @@ void GamepadManagerSDL2::start(const backend::CliArgs& args)
 
     //Load existing user configuration in a local store but don't load the mapping in SDL for the moment.
     for (const QString& dir : paths::configDirs()){
-        //Log::debug(LOGMSG("SDL: load_user_gamepaddb from '%1'").arg(dir));
+        Log::debug(LOGMSG("SDL: load_user_gamepaddb from '%1'").arg(dir));
         load_user_gamepaddb(dir);
     }
     m_poll_timer.start(16);
@@ -863,7 +863,7 @@ void GamepadManagerSDL2::start(const backend::CliArgs& args)
 
 GamepadManagerSDL2::~GamepadManagerSDL2()
 {
-    //Log::debug(LOGMSG("GamepadManagerSDL2::~GamepadManagerSDL2()"));
+    Log::debug(LOGMSG("GamepadManagerSDL2::~GamepadManagerSDL2()"));
     m_poll_timer.stop();
     m_iid_to_device.clear();
     SDL_Quit();
@@ -927,7 +927,7 @@ std::string GamepadManagerSDL2::get_user_gamepaddb_mapping(const QString& dir, c
 
 std::string GamepadManagerSDL2::get_user_gamepaddb_mapping_with_name(const QString& dir, const QString& guid_to_find, const QString& name_to_find)
 {
-    //Log::debug(m_log_tag, LOGMSG("GamepadManagerSDL2::get_user_gamepaddb_mapping(const QString& dir, const QString& guid_to_find)"));
+    Log::debug(m_log_tag, LOGMSG("GamepadManagerSDL2::get_user_gamepaddb_mapping(const QString& dir, const QString& guid_to_find)"));
     constexpr size_t GUID_HEX_CNT = 16;
     constexpr size_t GUID_STR_LEN = GUID_HEX_CNT * 2;
 
@@ -986,7 +986,7 @@ std::string GamepadManagerSDL2::get_user_gamepaddb_mapping_with_name(const QStri
 
 void GamepadManagerSDL2::load_user_gamepaddb(const QString& dir)
 {
-    //Log::debug(m_log_tag, LOGMSG("GamepadManagerSDL2::load_user_gamepaddb(const QString& dir)"));
+    Log::debug(m_log_tag, LOGMSG("GamepadManagerSDL2::load_user_gamepaddb(const QString& dir)"));
     constexpr size_t GUID_HEX_CNT = 16;
     constexpr size_t GUID_STR_LEN = GUID_HEX_CNT * 2;
 
@@ -1065,6 +1065,7 @@ void GamepadManagerSDL2::cancel_recording()
 
 void GamepadManagerSDL2::reset(int device_idx, GamepadButton button)
 {
+    Log::debug(LOGMSG("void GamepadManagerSDL2::reset(int device_idx, GamepadButton button)"));
     m_recording.reset();
     m_recording.device = device_idx;
     m_recording.target_button = button;
@@ -1075,6 +1076,7 @@ void GamepadManagerSDL2::reset(int device_idx, GamepadButton button)
 
 void GamepadManagerSDL2::reset(int device_idx, GamepadAxis axis)
 {
+    Log::debug(LOGMSG("void GamepadManagerSDL2::reset(int device_idx, GamepadAxis axis)"));
     m_recording.reset();
     m_recording.device = device_idx;
     m_recording.target_axis = axis;
@@ -1092,22 +1094,22 @@ void GamepadManagerSDL2::poll()
     while (SDL_PollEvent(&event)) {
         switch (event.type) {
             case SDL_CONTROLLERDEVICEADDED:
-                //Log::debug(LOGMSG("SDL: SDL_CONTROLLERDEVICEADDED - event.cdevice.which: %1").arg(QString::number(event.cdevice.which)));
+                Log::debug(LOGMSG("SDL: SDL_CONTROLLERDEVICEADDED - event.cdevice.which: %1").arg(QString::number(event.cdevice.which)));
                 // ignored in favor of SDL_JOYDEVICEADDED
                 break;
             case SDL_CONTROLLERDEVICEREMOVED:
-                //Log::debug(LOGMSG("SDL: SDL_CONTROLLERDEVICEREMOVED - event.cdevice.which: %1").arg(QString::number(event.cdevice.which)));
+                Log::debug(LOGMSG("SDL: SDL_CONTROLLERDEVICEREMOVED - event.cdevice.which: %1").arg(QString::number(event.cdevice.which)));
                 remove_pad_by_iid(event.cdevice.which);
                 break;
             case SDL_CONTROLLERDEVICEREMAPPED:
-                //Log::debug(LOGMSG("SDL: SDL_CONTROLLERDEVICEREMAPPED - event.cdevice.which: %1").arg(QString::number(event.cdevice.which)));
+                Log::debug(LOGMSG("SDL: SDL_CONTROLLERDEVICEREMAPPED - event.cdevice.which: %1").arg(QString::number(event.cdevice.which)));
                 break;
             case SDL_JOYDEVICEADDED:
-                //Log::debug(LOGMSG("SDL: SDL_JOYDEVICEADDED - event.jdevice.which: %1").arg(QString::number(event.jdevice.which)));;
+                Log::debug(LOGMSG("SDL: SDL_JOYDEVICEADDED - event.jdevice.which: %1").arg(QString::number(event.jdevice.which)));;
                 add_controller_by_idx(event.jdevice.which);
                 break;
             case SDL_JOYDEVICEREMOVED:
-                //Log::debug(LOGMSG("SDL: SDL_JOYDEVICEREMOVED - event.jdevice.which: %1").arg(QString::number(event.jdevice.which)));
+                Log::debug(LOGMSG("SDL: SDL_JOYDEVICEREMOVED - event.jdevice.which: %1").arg(QString::number(event.jdevice.which)));
                 // ignored in favor of SDL_CONTROLLERDEVICEREMOVED
                 break;
             case SDL_CONTROLLERBUTTONUP:
@@ -1234,8 +1236,8 @@ QString GamepadManagerSDL2::getFullName_by_path(QString JoystickDevicePath){
 
 void GamepadManagerSDL2::add_controller_by_idx(int device_idx)
 {
-    //Log::debug(LOGMSG("GamepadManagerSDL2::add_controller_by_idx"));
-    //Log::debug(m_log_tag, LOGMSG("int device_idx : %1").arg(device_idx));
+    Log::debug(LOGMSG("GamepadManagerSDL2::add_controller_by_idx"));
+    Log::debug(m_log_tag, LOGMSG("int device_idx : %1").arg(device_idx));
     try{
         //Q_ASSERT(m_idx_to_iid.count(device_idx) == 0);
         //Log::debug(LOGMSG("m_idx_to_iid(device_idx).count(%1): %2").arg(QString::number(device_idx),QString::number(m_idx_to_iid.count(device_idx))));
