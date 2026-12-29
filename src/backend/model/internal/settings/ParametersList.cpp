@@ -1128,12 +1128,22 @@ QStringList GetParametersList(QString Parameter)
     {
         // # screen resolution
         // # if "auto" is selected, parameter will be empty (we let game manage its resolution)
-        // # if "default (720p)" is selected, parameter will be "1280x720" as major games are in HD
+        // # if "480p" is selected, parameter will be "640x480" as VGA
+        // # if "600p" is selected, parameter will be "800x600" as SVGA
+        // # if "720p" is selected, parameter will be "1280x720" as major games are in HD
         // # if "1080p" is selected, parameter will be "1920x1080" as Full HD
         // # if "1440p" is selected, parameter will be "2560x1440" as Quad HD/2K
         // # if "2160p" is selected, parameter will be "3840×2160" as Ultra HD/4K
-        ListOfValue << QObject::tr("Auto") << QObject::tr("720p - HD") << QObject::tr("1080p - Full HD") << QObject::tr("1440p - Quad HD/2K") << QObject::tr("2160p - Ultra HD/4K");
-        ListOfInternalValue << "" << "1280x720" << "1920x1080" << "2560x1440" << "3840x2160";
+        ListOfValue << QObject::tr("Auto")
+                    << QObject::tr("480p - VGA")
+                    << QObject::tr("600p - SVGA")
+                    << QObject::tr("720p - HD")
+                    << QObject::tr("1080p - Full HD")
+                    << QObject::tr("1440p - Quad HD/2K")
+                    << QObject::tr("2160p - Ultra HD/4K");
+        ListOfInternalValue << ""
+                            << "640x480" << "800x600"
+                            << "1280x720" << "1920x1080" << "2560x1440" << "3840x2160";
     }
     else if (Parameter.endsWith(".game.resolution"))
     {
